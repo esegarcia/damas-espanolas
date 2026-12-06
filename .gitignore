@@ -1,0 +1,92 @@
+# ==========================================
+# 1. Secretos, claves y variables locales
+# ==========================================
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.keystore
+*.jks
+*secret*
+*credential*
+*token*
+*.sqlite
+*.db
+
+# ==========================================
+# 2. Carpetas temporales y agentes IA
+# ==========================================
+scratch/
+.scratch/
+.cache/
+.tmp/
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.orig
+
+# ==========================================
+# 3. Sistemas operativos (Linux / Windows / macOS)
+# ==========================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows / WSL
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+*:Zone.Identifier
+
+# Linux
+*~
+.directory
+.Trash-*
+
+# ==========================================
+# 4. Editores e IDEs
+# ==========================================
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*.swn
+*.sublime-workspace
+*.sublime-project
+
+# ==========================================
+# 5. Entornos, paquetes y logs (Node / Python)
+# ==========================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+*.log
+logs/
+coverage/
+dist/
+build/

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Damas Españolas">
+  <rect width="512" height="512" rx="88" fill="#3d2616"/>
+  <rect x="44" y="44" width="212" height="212" rx="20" fill="#7c4d2b"/>
+  <rect x="256" y="44" width="212" height="212" rx="20" fill="#e8d5b7"/>
+  <rect x="44" y="256" width="212" height="212" rx="20" fill="#e8d5b7"/>
+  <rect x="256" y="256" width="212" height="212" rx="20" fill="#7c4d2b"/>
+  <circle cx="256" cy="264" r="146" fill="#1b120b" opacity="0.35"/>
+  <circle cx="256" cy="252" r="142" fill="#f7efe0" stroke="#c9a56b" stroke-width="14"/>
+  <circle cx="256" cy="252" r="110" fill="none" stroke="#d4a017" stroke-width="7"/>
+  <path d="M188 292 L202 206 L236 244 L256 188 L276 244 L310 206 L324 292 Z" fill="#d4a017" stroke="#8a6208" stroke-width="8" stroke-linejoin="round"/>
+  <rect x="188" y="294" width="136" height="20" rx="6" fill="#b8840d"/>
+</svg>
