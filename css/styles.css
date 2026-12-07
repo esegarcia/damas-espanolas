@@ -83,8 +83,8 @@
   --img-piece-bk: url("../assets/themes/slate_black_king.png");
 
   --sq-light-fallback: #e2e8f0;
-  --sq-dark-fallback: #475569;
-  --sq-num-color: rgba(226, 232, 240, 0.54);
+  --sq-dark-fallback: #64748b;
+  --sq-num-color: rgba(248, 250, 252, 0.76);
   --brand-crown-color: #e4ecef;
   --brand-piece-fill: #f4f7f8;
 }
@@ -1178,6 +1178,16 @@ body {
 
 .piece-b-king {
   background-image: var(--img-piece-bk);
+}
+
+[data-theme="slate"] .piece-b-pawn,
+[data-theme="slate"] .piece-b-king {
+  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.55)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+}
+
+[data-theme="slate"] .cell-selected .piece-b-pawn,
+[data-theme="slate"] .cell-selected .piece-b-king {
+  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.55)) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
 }
 
 .piece-captured-pending {
