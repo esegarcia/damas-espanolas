@@ -35,8 +35,8 @@ import {
 
 export const PAWN_VALUE = 100;
 export const KING_VALUE = 340;
-const WIN_SCORE = 20000;
-const WIN_THRESHOLD = 18000;
+export const WIN_SCORE = 20000;
+export const WIN_THRESHOLD = 18000;
 const INF = 30000;
 const MAX_PLY = 64;
 
@@ -247,6 +247,283 @@ function hasAnyQuietMove(board, turn) {
     }
   }
   return false;
+}
+
+// Función de evaluación posicional desglosada por factores (perspectiva de Blancas)
+export function evaluateBreakdown(board) {
+  let wPawns = 0;
+  let wKings = 0;
+  let bPawns = 0;
+  let bKings = 0;
+
+  const wPawnSqs = [];
+  const bPawnSqs = [];
+  const wKingSqs = [];
+  const bKingSqs = [];
+
+  for (let sq = 1; sq <= 32; sq++) {
+    const p = board[sq];
+    if (p === EMPTY) continue;
+    if (p === W_PAWN) {
+      wPawns++;
+      wPawnSqs.push(sq);
+    } else if (p === W_KING) {
+      wKings++;
+      wKingSqs.push(sq);
+    } else if (p === B_PAWN) {
+      bPawns++;
+      bPawnSqs.push(sq);
+    } else if (p === B_KING) {
+      bKings++;
+      bKingSqs.push(sq);
+    }
+  }
+
+  const wTotal = wPawns + wKings;
+  const bTotal = bPawns + bKings;
+  if (wTotal === 0 || bTotal === 0) {
+    const terminalScore = wTotal === 0 ? -WIN_SCORE : WIN_SCORE;
+    return {
+      material: terminalScore,
+      promotion: 0,
+      mainDiagonal: 0,
+      center: 0,
+      mobility: 0,
+      total: terminalScore,
+      counts: { wPawns, wKings, bPawns, bKings },
+    };
+  }
+
+  const totalPieces = wTotal + bTotal;
+  const egRatio = Math.max(0, Math.min(1, (20 - totalPieces) / 14));
+  const mgRatio = 1 - egRatio;
+  const advanceMid = [0, 3, 8, 14, 22, 34, 52, 0];
+  const advanceEnd = [0, 6, 14, 24, 38, 56, 82, 0];
+
+  // 1. Material + simplificación con ventaja clara
+  let material = (wPawns - bPawns) * PAWN_VALUE + (wKings - bKings) * KING_VALUE;
+  if (material >= 100) material += (24 - totalPieces) * 3;
+  else if (material <= -100) material -= (24 - totalPieces) * 3;
+
+  // 2. Coronación (avance de peones, peones francos y defensa de fila base)
+  let promotion = 0;
+  if (bPawns > 0) {
+    const defScale = Math.min(1, bPawns / 5);
+    let wBack = 0;
+    if (board[2] === W_PAWN) wBack += 14;
+    if (board[3] === W_PAWN) wBack += 14;
+    if (board[2] === W_PAWN && board[3] === W_PAWN) wBack += 12;
+    if (board[1] === W_PAWN) wBack += 12;
+    if (board[4] === W_PAWN) wBack += 8;
+    promotion += Math.round(wBack * defScale);
+  }
+  if (wPawns > 0) {
+    const defScale = Math.min(1, wPawns / 5);
+    let bBack = 0;
+    if (board[30] === B_PAWN) bBack += 14;
+    if (board[31] === B_PAWN) bBack += 14;
+    if (board[30] === B_PAWN && board[31] === B_PAWN) bBack += 12;
+    if (board[32] === B_PAWN) bBack += 12;
+    if (board[29] === B_PAWN) bBack += 8;
+    promotion -= Math.round(bBack * defScale);
+  }
+
+  let mainDiagonal = 0;
+  let center = 0;
+  let mobility = 0;
+
+  // Peones blancos
+  for (let i = 0; i < wPawnSqs.length; i++) {
+    const sq = wPawnSqs[i];
+    const r = SQ_ROW[sq];
+    promotion += Math.round(advanceMid[r] * mgRatio + advanceEnd[r] * egRatio);
+
+    if (CENTER_MASK[sq] === 2) center += Math.round(16 * mgRatio + 8 * egRatio);
+    else if (CENTER_MASK[sq] === 1) center += Math.round(10 * mgRatio + 5 * egRatio);
+    if (EDGE_MASK[sq]) center -= Math.round(6 * mgRatio + 3 * egRatio);
+
+    if (MAIN_DIAG_MASK[sq] && r >= 1 && r <= 5) {
+      mainDiagonal += Math.round(8 * mgRatio + 6 * egRatio);
+    }
+
+    let mob = 0;
+    const n0 = NEIGHBORS[sq][0];
+    const n1 = NEIGHBORS[sq][1];
+    if (n0 !== 0) {
+      if (board[n0] === EMPTY) mob++;
+      else if (isOpponentPiece(board[n0], WHITE)) {
+        const land = NEIGHBORS[n0][0];
+        if (land !== 0 && board[land] === EMPTY) mob++;
+      }
+    }
+    if (n1 !== 0) {
+      if (board[n1] === EMPTY) mob++;
+      else if (isOpponentPiece(board[n1], WHITE)) {
+        const land = NEIGHBORS[n1][1];
+        if (land !== 0 && board[land] === EMPTY) mob++;
+      }
+    }
+    if (mob === 0) mobility -= 12;
+    else mobility += mob * 3;
+
+    if (r >= 3) {
+      const c = SQ_COL[sq];
+      let passed = true;
+      for (let j = 0; j < bPawnSqs.length; j++) {
+        const bsq = bPawnSqs[j];
+        const br = SQ_ROW[bsq];
+        if (br > r) {
+          const distR = br - r;
+          if (Math.abs(SQ_COL[bsq] - c) <= distR + 1) {
+            passed = false;
+            break;
+          }
+        }
+      }
+      if (passed) promotion += 18 + (r - 2) * 10;
+    }
+  }
+
+  // Peones negros
+  for (let i = 0; i < bPawnSqs.length; i++) {
+    const sq = bPawnSqs[i];
+    const sym = 33 - sq;
+    const sr = SQ_ROW[sym];
+    promotion -= Math.round(advanceMid[sr] * mgRatio + advanceEnd[sr] * egRatio);
+
+    if (CENTER_MASK[sym] === 2) center -= Math.round(16 * mgRatio + 8 * egRatio);
+    else if (CENTER_MASK[sym] === 1) center -= Math.round(10 * mgRatio + 5 * egRatio);
+    if (EDGE_MASK[sym]) center += Math.round(6 * mgRatio + 3 * egRatio);
+
+    if (MAIN_DIAG_MASK[sym] && sr >= 1 && sr <= 5) {
+      mainDiagonal -= Math.round(8 * mgRatio + 6 * egRatio);
+    }
+
+    let mob = 0;
+    const n2 = NEIGHBORS[sq][2];
+    const n3 = NEIGHBORS[sq][3];
+    if (n2 !== 0) {
+      if (board[n2] === EMPTY) mob++;
+      else if (isOpponentPiece(board[n2], BLACK)) {
+        const land = NEIGHBORS[n2][2];
+        if (land !== 0 && board[land] === EMPTY) mob++;
+      }
+    }
+    if (n3 !== 0) {
+      if (board[n3] === EMPTY) mob++;
+      else if (isOpponentPiece(board[n3], BLACK)) {
+        const land = NEIGHBORS[n3][3];
+        if (land !== 0 && board[land] === EMPTY) mob++;
+      }
+    }
+    if (mob === 0) mobility += 12;
+    else mobility -= mob * 3;
+
+    const r = SQ_ROW[sq];
+    if (r <= 4) {
+      const c = SQ_COL[sq];
+      let passed = true;
+      for (let j = 0; j < wPawnSqs.length; j++) {
+        const wsq = wPawnSqs[j];
+        const wr = SQ_ROW[wsq];
+        if (wr < r) {
+          const distR = r - wr;
+          if (Math.abs(SQ_COL[wsq] - c) <= distR + 1) {
+            passed = false;
+            break;
+          }
+        }
+      }
+      if (passed) promotion -= 18 + (5 - r) * 10;
+    }
+  }
+
+  // Damas blancas
+  for (let i = 0; i < wKingSqs.length; i++) {
+    const sq = wKingSqs[i];
+    const centerDist = Math.abs(SQ_ROW[sq] - 3.5) + Math.abs(SQ_COL[sq] - 3.5);
+    center += Math.round((7 - centerDist) * 4);
+    if (CENTER_MASK[sq] === 2) center += 12;
+    else if (CENTER_MASK[sq] === 1) center += 6;
+    if (EDGE_MASK[sq]) center -= 10;
+    if (MAIN_DIAG_MASK[sq]) {
+      mainDiagonal += CENTER_MASK[sq] > 0 ? 30 : 20;
+    }
+
+    let reach = 0;
+    for (let d = 0; d < 4; d++) {
+      const ray = RAYS[sq][d];
+      for (let k = 0; k < ray.length; k++) {
+        if (board[ray[k]] === EMPTY) reach++;
+        else break;
+      }
+    }
+    if (reach === 0) mobility -= 45;
+    else if (reach === 1) mobility -= 18;
+    else mobility += Math.min(reach, 9) * 3;
+  }
+
+  // Damas negras
+  for (let i = 0; i < bKingSqs.length; i++) {
+    const sq = bKingSqs[i];
+    const centerDist = Math.abs(SQ_ROW[sq] - 3.5) + Math.abs(SQ_COL[sq] - 3.5);
+    center -= Math.round((7 - centerDist) * 4);
+    if (CENTER_MASK[sq] === 2) center -= 12;
+    else if (CENTER_MASK[sq] === 1) center -= 6;
+    if (EDGE_MASK[sq]) center += 10;
+    if (MAIN_DIAG_MASK[sq]) {
+      mainDiagonal -= CENTER_MASK[sq] > 0 ? 30 : 20;
+    }
+
+    let reach = 0;
+    for (let d = 0; d < 4; d++) {
+      const ray = RAYS[sq][d];
+      for (let k = 0; k < ray.length; k++) {
+        if (board[ray[k]] === EMPTY) reach++;
+        else break;
+      }
+    }
+    if (reach === 0) mobility += 45;
+    else if (reach === 1) mobility += 18;
+    else mobility -= Math.min(reach, 9) * 3;
+  }
+
+  // Heurística de finales de damas
+  if (wPawns === 0 && bPawns === 0 && wKings !== bKings) {
+    if (wKings > bKings && bKingSqs.length === 1) {
+      const target = bKingSqs[0];
+      const tr = SQ_ROW[target];
+      const tc = SQ_COL[target];
+      center += Math.round((Math.abs(tr - 3.5) + Math.abs(tc - 3.5)) * 7);
+      if (!MAIN_DIAG_MASK[target]) mainDiagonal += 25;
+      for (let i = 0; i < wKingSqs.length; i++) {
+        const k = wKingSqs[i];
+        const dist = Math.abs(SQ_ROW[k] - tr) + Math.abs(SQ_COL[k] - tc);
+        mobility += (14 - dist) * 3;
+      }
+    } else if (bKings > wKings && wKingSqs.length === 1) {
+      const target = wKingSqs[0];
+      const tr = SQ_ROW[target];
+      const tc = SQ_COL[target];
+      center -= Math.round((Math.abs(tr - 3.5) + Math.abs(tc - 3.5)) * 7);
+      if (!MAIN_DIAG_MASK[target]) mainDiagonal -= 25;
+      for (let i = 0; i < bKingSqs.length; i++) {
+        const k = bKingSqs[i];
+        const dist = Math.abs(SQ_ROW[k] - tr) + Math.abs(SQ_COL[k] - tc);
+        mobility -= (14 - dist) * 3;
+      }
+    }
+  }
+
+  return {
+    material,
+    promotion,
+    mainDiagonal,
+    center,
+    mobility,
+    total: material + promotion + mainDiagonal + center + mobility,
+    counts: { wPawns, wKings, bPawns, bKings },
+  };
 }
 
 // Función de evaluación posicional desde la perspectiva de `turn`
@@ -911,6 +1188,61 @@ export class DraughtsEngine {
     return bestScore;
   }
 
+  // Reconstruye la Variante Principal (PV) desde la Tabla de Transposición verificando legalidad
+  extractPV(board, turn, firstMove, maxPlies = 6) {
+    if (!firstMove) return [];
+    const simBoard = new Uint8Array(board);
+    let simTurn = turn;
+    let hash = computeZobrist(simBoard, simTurn);
+    const visited = new Set([zobristToString(hash.hi, hash.lo)]);
+    const pv = [];
+    const undo = { movingPiece: 0, capCount: 0, capPieces: new Uint8Array(12) };
+
+    let currentMove = firstMove;
+    for (let step = 0; step < maxPlies && currentMove; step++) {
+      pv.push({
+        from: currentMove.from,
+        to: currentMove.to,
+        path: currentMove.path.slice(),
+        captures: currentMove.captures.slice(),
+        isCapture: Boolean(currentMove.isCapture),
+        promotes: Boolean(currentMove.promotes),
+        notation: currentMove.notation,
+      });
+
+      hash = this.makeMoveInPlace(simBoard, currentMove, simTurn, hash.hi, hash.lo, undo);
+      simTurn = opponentOf(simTurn);
+      const key = zobristToString(hash.hi, hash.lo);
+      if (visited.has(key)) break;
+      visited.add(key);
+
+      const legal = generateLegalMovesFromBoard(simBoard, simTurn);
+      if (legal.length === 0) break;
+      if (legal.length === 1) {
+        currentMove = legal[0];
+        continue;
+      }
+
+      const idx = (hash.lo ^ (hash.hi >>> 5)) & TT_MASK;
+      if (
+        this.ttFlag[idx] !== 0 &&
+        this.ttKeyHi[idx] === hash.hi &&
+        this.ttKeyLo[idx] === hash.lo &&
+        this.ttFrom[idx] !== 0
+      ) {
+        const f = this.ttFrom[idx];
+        const t = this.ttTo[idx];
+        const sig = this.ttCapSig[idx];
+        currentMove =
+          legal.find((m) => m.from === f && m.to === t && captureSignature(m) === sig) || null;
+      } else {
+        currentMove = null;
+      }
+    }
+
+    return pv;
+  }
+
   // Búsqueda principal con Iterative Deepening, Aspiration Windows y soporte de progreso
   searchBestMove(state, options = {}) {
     const levelKey = options.level && AI_LEVELS[options.level] ? options.level : 'hard';
@@ -924,6 +1256,8 @@ export class DraughtsEngine {
           : baseCfg.timeLimitMs;
     const maxDepth = options.maxDepth || baseCfg.maxDepth;
     const useBook = options.useBook !== undefined ? options.useBook : baseCfg.useBook;
+    const disableRandom = Boolean(options.disableRandom);
+    const pvMaxPlies = options.pvMaxPlies || 6;
     const onProgress = typeof options.onProgress === 'function' ? options.onProgress : null;
 
     const startTime = performance.now();
@@ -1154,7 +1488,7 @@ export class DraughtsEngine {
     }
 
     // Aleatoriedad controlada solo en nivel Principiante
-    if (baseCfg.randomness > 0 && rootScoredMoves.length > 1) {
+    if (!disableRandom && baseCfg.randomness > 0 && rootScoredMoves.length > 1) {
       const threshold = bestScore - baseCfg.randomness;
       const pool = rootScoredMoves.filter((item) => item.score >= threshold);
       if (pool.length > 1) {
@@ -1164,9 +1498,11 @@ export class DraughtsEngine {
       }
     }
 
+    const pv = this.extractPV(board, turn, bestMove, pvMaxPlies);
     const totalTime = Math.round(performance.now() - startTime);
     return {
       move: bestMove,
+      pv,
       // Puntuación normalizada desde la perspectiva de Blancas (+ favorable a Blancas, - favorable a Negras)
       score: turn === WHITE ? bestScore : -bestScore,
       depth: completedDepth,

@@ -603,3 +603,46 @@ export function findMoveByNotation(state, notation) {
   const moves = generateLegalMoves(state);
   return moves.find((m) => m.notation === notation) || null;
 }
+
+// Compara dos jugadas de forma exacta (origen, destino y secuencia de saltos)
+export function isSameMove(a, b) {
+  if (!a || !b) return false;
+  if (a.from !== b.from || a.to !== b.to) return false;
+  const pa = Array.isArray(a.path) ? a.path : [a.from, a.to];
+  const pb = Array.isArray(b.path) ? b.path : [b.from, b.to];
+  if (pa.length !== pb.length) return false;
+  for (let i = 0; i < pa.length; i++) {
+    if (pa[i] !== pb[i]) return false;
+  }
+  return true;
+}
+
+// Serializa el tablero al formato FEN estándar de PDN (ej. W:W1,2,3:BK28)
+export function boardToPdnFen(board, turn = WHITE) {
+  const whiteList = [];
+  const blackList = [];
+  for (let sq = 1; sq <= 32; sq++) {
+    const p = board[sq];
+    if (p === W_PAWN) whiteList.push(String(sq));
+    else if (p === W_KING) whiteList.push(`K${sq}`);
+    else if (p === B_PAWN) blackList.push(String(sq));
+    else if (p === B_KING) blackList.push(`K${sq}`);
+  }
+  const sideChar = turn === BLACK ? 'B' : 'W';
+  return `${sideChar}:W${whiteList.join(',')}:B${blackList.join(',')}`;
+}
+
+// Comprueba si un tablero coincide exactamente con la posición inicial oficial
+export function isStandardInitialBoard(board, turn = WHITE) {
+  if (turn !== WHITE || !board || board.length < 33) return false;
+  for (let sq = 1; sq <= 12; sq++) {
+    if (board[sq] !== W_PAWN) return false;
+  }
+  for (let sq = 13; sq <= 20; sq++) {
+    if (board[sq] !== EMPTY) return false;
+  }
+  for (let sq = 21; sq <= 32; sq++) {
+    if (board[sq] !== B_PAWN) return false;
+  }
+  return true;
+}

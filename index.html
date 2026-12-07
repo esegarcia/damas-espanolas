@@ -1,248 +1,398 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="nogal">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#3d2616">
-  <meta name="description" content="Damas Españolas PWA offline-first con reglas oficiales de Govert Westerveld (Tomo I / FEDA) y motor de IA competitivo.">
+  <meta name="theme-color" id="meta-theme-color" content="#3b1f0e">
+  <meta name="description" content="Damas Españolas PWA offline-first con reglas oficiales de Govert Westerveld (Tomo I / FEDA), motor de IA, exportación .pdn y análisis post-partida.">
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; worker-src 'self'; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self';">
-  <title>Damas Españolas — Westerveld / FEDA</title>
+  <title>Damas Españolas</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
-  <header class="app-header">
-    <div class="brand">
-      <img src="./icons/icon.svg" alt="" class="brand-icon" width="32" height="32">
-      <div>
+  <!-- Degradados vectoriales compartidos (reactivos a data-theme vía CSS, cero estilos inline) -->
+  <svg id="theme-svg-defs" class="svg-defs" width="0" height="0" focusable="false" aria-hidden="true">
+    <defs>
+      <radialGradient id="grad-piece-shadow" cx="50%" cy="50%" r="50%">
+        <stop offset="52%" class="stop-shadow-core"></stop>
+        <stop offset="82%" class="stop-shadow-mid"></stop>
+        <stop offset="100%" class="stop-shadow-edge"></stop>
+      </radialGradient>
+
+      <linearGradient id="grad-pw-rim" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" class="stop-pw-rim-dark"></stop>
+        <stop offset="28%" class="stop-pw-rim-light"></stop>
+        <stop offset="62%" class="stop-pw-rim-mid"></stop>
+        <stop offset="100%" class="stop-pw-rim-dark"></stop>
+      </linearGradient>
+
+      <linearGradient id="grad-pb-rim" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" class="stop-pb-rim-dark"></stop>
+        <stop offset="28%" class="stop-pb-rim-light"></stop>
+        <stop offset="65%" class="stop-pb-rim-mid"></stop>
+        <stop offset="100%" class="stop-pb-rim-dark"></stop>
+      </linearGradient>
+
+      <radialGradient id="grad-pw-face" cx="36%" cy="30%" r="68%">
+        <stop offset="0%" class="stop-pw-face-hi"></stop>
+        <stop offset="58%" class="stop-pw-face-mid"></stop>
+        <stop offset="100%" class="stop-pw-face-lo"></stop>
+      </radialGradient>
+
+      <radialGradient id="grad-pb-face" cx="36%" cy="28%" r="68%">
+        <stop offset="0%" class="stop-pb-face-hi"></stop>
+        <stop offset="52%" class="stop-pb-face-mid"></stop>
+        <stop offset="100%" class="stop-pb-face-lo"></stop>
+      </radialGradient>
+
+      <radialGradient id="grad-pw-well" cx="55%" cy="58%" r="65%">
+        <stop offset="0%" class="stop-pw-well-hi"></stop>
+        <stop offset="100%" class="stop-pw-well-lo"></stop>
+      </radialGradient>
+
+      <radialGradient id="grad-pb-well" cx="55%" cy="58%" r="65%">
+        <stop offset="0%" class="stop-pb-well-hi"></stop>
+        <stop offset="100%" class="stop-pb-well-lo"></stop>
+      </radialGradient>
+
+      <linearGradient id="grad-crown" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" class="stop-crown-hi"></stop>
+        <stop offset="52%" class="stop-crown-mid"></stop>
+        <stop offset="100%" class="stop-crown-lo"></stop>
+      </linearGradient>
+
+      <linearGradient id="grad-eval-w" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" class="stop-eval-w-hi"></stop>
+        <stop offset="55%" class="stop-eval-w-mid"></stop>
+        <stop offset="100%" class="stop-eval-w-lo"></stop>
+      </linearGradient>
+
+      <linearGradient id="grad-eval-b" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" class="stop-eval-b-hi"></stop>
+        <stop offset="55%" class="stop-eval-b-mid"></stop>
+        <stop offset="100%" class="stop-eval-b-lo"></stop>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="app-shell">
+    <!-- Marca clásica (visible en escritorio; oculta en móvil/vertical) -->
+    <header class="app-brand">
+      <div class="brand">
+        <span class="brand-icon-slot" data-icon="brand" aria-hidden="true"></span>
         <h1 class="brand-title">Damas Españolas</h1>
-        <p class="brand-subtitle">Reglas oficiales Westerveld · Motor IA</p>
       </div>
-    </div>
-    <nav class="header-actions" aria-label="Acciones principales">
-      <button type="button" id="btn-practice" class="btn btn-secondary">Táctica y Finales</button>
-      <button type="button" id="btn-guide" class="btn btn-secondary">Reglas e Historia</button>
-      <button type="button" id="btn-stats" class="btn btn-secondary">Estadísticas</button>
+    </header>
+
+    <!-- Modales y selector de tema (arriba-derecha en escritorio; Fila 2 inferior en móvil/vertical) -->
+    <nav class="modal-nav" aria-label="Menú principal y tema visual">
+      <button type="button" id="btn-theme" class="btn btn-classic btn-theme" aria-label="Cambiar tema visual. Actual: Nogal y Baquelita" title="Cambiar tema visual (Nogal · Olivo · Mármol)">
+        <span class="icon-slot" data-icon="theme" aria-hidden="true"></span>
+        <span class="theme-btn-text"><span class="label-desktop">Tema: </span><span id="theme-label">Nogal</span></span>
+      </button>
+      <button type="button" id="btn-practice" class="btn btn-classic">
+        <span class="icon-slot" data-icon="practice" aria-hidden="true"></span>
+        <span>Práctica</span>
+      </button>
+      <button type="button" id="btn-rules" class="btn btn-classic">
+        <span class="icon-slot" data-icon="rules" aria-hidden="true"></span>
+        <span>Reglas</span>
+      </button>
+      <button type="button" id="btn-stats" class="btn btn-classic">
+        <span class="icon-slot" data-icon="stats" aria-hidden="true"></span>
+        <span>Estadísticas</span>
+      </button>
     </nav>
-  </header>
 
-  <main class="app-layout">
-    <section class="board-section" aria-label="Tablero de juego">
-      <div id="practice-banner" class="practice-banner hidden" role="status">
-        <div class="practice-banner-info">
-          <strong id="practice-title">Modo Práctica</strong>
-          <span id="practice-desc"></span>
-        </div>
-        <div class="practice-banner-actions">
-          <button type="button" id="btn-practice-hint" class="btn btn-small btn-accent">Pista</button>
-          <button type="button" id="btn-practice-reset" class="btn btn-small btn-secondary">Reiniciar</button>
-          <button type="button" id="btn-practice-exit" class="btn btn-small btn-ghost">Salir</button>
-        </div>
-      </div>
-
-      <div class="status-bar" role="status" aria-live="polite">
-        <div class="status-main">
-          <span id="turn-badge" class="turn-badge turn-white">Blancas</span>
-          <span id="status-text" class="status-text">Turno de las blancas</span>
-        </div>
-        <div class="status-meta">
-          <span id="ai-telemetry" class="ai-telemetry"></span>
-          <span id="draw-clock" class="draw-clock hidden"></span>
-        </div>
-      </div>
-
-      <div class="board-stage">
-        <div id="eval-bar-wrap" class="eval-bar-wrap" aria-label="Barra de evaluación">
-          <span id="eval-label-top" class="eval-value">0.0</span>
-          <svg id="eval-svg-v" class="eval-svg eval-svg-v" viewBox="0 0 24 200" preserveAspectRatio="none" role="img" aria-label="Evaluación de la posición">
-            <rect x="0" y="0" width="24" height="200" class="eval-black-fill"></rect>
-            <rect id="eval-white-rect-v" x="0" y="100" width="24" height="100" class="eval-white-fill"></rect>
-            <line x1="0" y1="100" x2="24" y2="100" class="eval-midline"></line>
-          </svg>
-          <svg id="eval-svg-h" class="eval-svg eval-svg-h" viewBox="0 0 200 18" preserveAspectRatio="none" role="img" aria-label="Evaluación de la posición">
-            <rect x="0" y="0" width="200" height="18" class="eval-black-fill"></rect>
-            <rect id="eval-white-rect-h" x="0" y="0" width="100" height="18" class="eval-white-fill"></rect>
-            <line x1="100" y1="0" x2="100" y2="18" class="eval-midline"></line>
-          </svg>
-          <span id="eval-label-bottom" class="eval-caption">Eval</span>
-        </div>
-
-        <div class="board-frame">
-          <div id="board" class="board" role="grid" aria-label="Tablero de Damas Españolas 8 por 8"></div>
-        </div>
-      </div>
-
-      <div class="piece-counters" aria-label="Recuento de piezas">
-        <div class="counter-pill">
-          <span class="dot dot-white" aria-hidden="true"></span>
-          <span>Blancas:</span>
-          <strong id="count-white">12</strong>
-        </div>
-        <div class="counter-pill">
-          <span class="dot dot-black" aria-hidden="true"></span>
-          <span>Negras:</span>
-          <strong id="count-black">12</strong>
-        </div>
-        <div id="capture-alert" class="capture-alert hidden">Captura obligatoria (Ley de la Cantidad)</div>
+    <!-- Ajustes rápidos de IA y bando (arriba-izquierda en escritorio; Fila 2 inferior en móvil/vertical) -->
+    <section class="config-bar" aria-label="Configuración rápida">
+      <label for="select-level" class="sr-only">Nivel de IA</label>
+      <select id="select-level" class="classic-select" aria-label="Nivel de IA">
+        <option value="beginner">IA: Principiante (~800)</option>
+        <option value="intermediate">IA: Intermedio (~1250)</option>
+        <option value="hard">IA: Difícil (~1650)</option>
+        <option value="expert">IA: Experto (~2000)</option>
+      </select>
+      <label id="tournament-wrap" class="compact-check hidden" title="Modo Torneo (5 s por jugada)">
+        <input type="checkbox" id="chk-tournament">
+        <span>5s</span>
+      </label>
+      <div class="color-group" role="group" aria-label="Color de jugador">
+        <button type="button" id="btn-side-white" class="btn btn-classic btn-seg active" aria-pressed="true">
+          <span class="piece-dot piece-dot-w seg-dot" aria-hidden="true"></span>
+          <span>Blancas</span>
+        </button>
+        <button type="button" id="btn-side-black" class="btn btn-classic btn-seg" aria-pressed="false">
+          <span class="piece-dot piece-dot-b seg-dot" aria-hidden="true"></span>
+          <span>Negras</span>
+        </button>
       </div>
     </section>
 
-    <aside class="side-panel" aria-label="Controles e historial">
-      <section class="card controls-card">
-        <h2 class="card-title">Configuración de partida</h2>
+    <!-- Barra de estado estrictamente informativa -->
+    <section class="status-bar" aria-label="Estado de partida">
+      <div class="toolbar-group toolbar-status" role="status" aria-live="polite">
+        <span id="turn-badge" class="turn-badge turn-white">Blancas</span>
+        <span class="status-sep" aria-hidden="true">·</span>
+        <span id="status-text" class="status-text">Tu turno</span>
+        <span id="capture-alert" class="capture-alert hidden">Captura obligatoria</span>
+        <span id="draw-clock" class="draw-clock hidden"></span>
+        <span class="piece-summary" aria-label="Recuento de piezas">
+          <span class="piece-dot piece-dot-w" aria-hidden="true"></span>
+          <strong id="count-white">12</strong>
+          <span class="piece-sep">–</span>
+          <span class="piece-dot piece-dot-b" aria-hidden="true"></span>
+          <strong id="count-black">12</strong>
+        </span>
+        <span id="ai-telemetry" class="ai-telemetry"></span>
+      </div>
 
-        <div class="control-row">
-          <label for="select-level" class="control-label">Nivel de IA</label>
-          <select id="select-level" class="control-select">
-            <option value="beginner">Principiante (Prof. 2)</option>
-            <option value="intermediate">Intermedio (Prof. 5 + QSearch)</option>
-            <option value="hard">Difícil (Prof. 8 + TT)</option>
-            <option value="expert">Experto (2,5 s · 10–14+ plies)</option>
-          </select>
-        </div>
+      <div class="toolbar-group toolbar-eval" aria-label="Barra de evaluación">
+        <span id="eval-label" class="eval-label eval-even">0.0</span>
+        <span class="eval-frame">
+          <svg id="eval-svg" class="eval-svg" viewBox="0 0 120 16" preserveAspectRatio="none" role="img" aria-label="Evaluación de la posición">
+            <rect x="0" y="0" width="120" height="16" class="eval-black-fill"></rect>
+            <rect id="eval-white-rect" x="0" y="0" width="60" height="16" class="eval-white-fill"></rect>
+            <line id="eval-split-line" x1="60" y1="0" x2="60" y2="16" class="eval-split-line"></line>
+            <rect x="0.5" y="0.5" width="119" height="15" class="eval-inner-gloss"></rect>
+            <line x1="60" y1="0" x2="60" y2="16" class="eval-midline-casing"></line>
+            <line x1="60" y1="0" x2="60" y2="16" class="eval-midline"></line>
+            <polygon points="57.5,0 62.5,0 60,3.2" class="eval-mid-notch"></polygon>
+            <polygon points="57.5,16 62.5,16 60,12.8" class="eval-mid-notch"></polygon>
+          </svg>
+        </span>
+      </div>
+    </section>
 
-        <div id="tournament-row" class="control-row control-checkbox-row hidden">
-          <label class="checkbox-label">
-            <input type="checkbox" id="chk-tournament">
-            <span>Modo Torneo (5 s por jugada)</span>
-          </label>
-        </div>
+    <!-- Barra compacta de modo práctica (visible solo al cargar un diagrama) -->
+    <div id="practice-banner" class="practice-banner hidden" role="status">
+      <div class="practice-banner-info">
+        <strong id="practice-title">Práctica</strong>
+        <span id="practice-desc"></span>
+      </div>
+      <div class="practice-banner-actions">
+        <button type="button" id="btn-practice-hint" class="btn btn-classic btn-sm">Pista</button>
+        <button type="button" id="btn-practice-reset" class="btn btn-classic btn-sm">Reiniciar</button>
+        <button type="button" id="btn-practice-exit" class="btn btn-classic btn-sm">Salir</button>
+      </div>
+    </div>
 
-        <div class="control-row">
-          <span class="control-label">Jugar con</span>
-          <div class="segmented" role="group" aria-label="Elegir bando">
-            <button type="button" id="btn-side-white" class="seg-btn active">Blancas (1–12)</button>
-            <button type="button" id="btn-side-black" class="seg-btn">Negras (21–32)</button>
+    <!-- Área central protagonista: Planilla en vivo + Tablero 8x8 + Panel de análisis post-partida -->
+    <main id="workspace-main" class="workspace-main">
+      <!-- Planilla de jugadas en vivo (hueco superior en móvil/vertical; lateral en escritorio) -->
+      <section id="live-moves-panel" class="live-moves-panel" aria-label="Planilla de jugadas en vivo">
+        <div class="live-moves-header">
+          <div class="live-moves-title-wrap">
+            <span class="icon-slot" data-icon="list" aria-hidden="true"></span>
+            <h2 class="live-moves-title">Planilla</h2>
+            <span id="live-moves-count" class="live-moves-count"></span>
           </div>
+          <button type="button" id="btn-toggle-moves" class="btn btn-classic btn-xs live-moves-toggle" aria-expanded="true" aria-controls="live-moves-list">
+            <span id="live-moves-toggle-icon" class="icon-slot" data-icon="chevron-up" aria-hidden="true"></span>
+            <span id="live-moves-toggle-label">Ocultar</span>
+          </button>
         </div>
-
-        <div class="toggles-grid">
-          <label class="checkbox-label">
-            <input type="checkbox" id="chk-numbers" checked>
-            <span>Numeración 1–32</span>
-          </label>
-          <label class="checkbox-label">
-            <input type="checkbox" id="chk-eval" checked>
-            <span>Barra evaluación</span>
-          </label>
-        </div>
-
-        <div class="action-buttons">
-          <button type="button" id="btn-undo" class="btn btn-secondary">Deshacer</button>
-          <button type="button" id="btn-flip" class="btn btn-secondary">Girar tablero</button>
-          <button type="button" id="btn-new-game" class="btn btn-primary">Nueva partida</button>
+        <div id="live-moves-body" class="live-moves-body">
+          <div id="live-moves-list" class="live-moves-list" role="log" aria-live="off" aria-label="Jugadas realizadas"></div>
         </div>
       </section>
 
-      <section class="card history-card">
-        <div class="card-header-inline">
-          <h2 class="card-title">Historial oficial</h2>
-          <span id="move-count-badge" class="muted-badge">0 jugadas</span>
+      <div class="board-slot">
+        <div class="board-frame">
+          <div class="board-surface">
+            <div id="board" class="board" role="grid" aria-label="Tablero de Damas Españolas 8 por 8"></div>
+            <svg id="board-overlay" class="board-overlay" viewBox="0 0 800 800" aria-hidden="true"></svg>
+          </div>
         </div>
-        <div id="history-list" class="history-list" aria-live="off"></div>
-      </section>
+      </div>
 
-      <section class="card mini-stats-card">
-        <div class="card-header-inline">
-          <h2 class="card-title">Marcador local</h2>
-          <span id="stats-level-label" class="muted-badge">Intermedio</span>
+      <!-- Panel de análisis post-partida en 3 niveles (oculto durante el juego normal) -->
+      <aside id="analysis-panel" class="analysis-panel hidden" aria-label="Análisis post-partida">
+        <!-- Nivel 1: Cabecera compacta en 1 sola línea -->
+        <div class="analysis-header">
+          <h2 id="analysis-title" class="analysis-title hidden">Análisis de partida</h2>
+          <div id="analysis-header-controls" class="analysis-header-controls hidden">
+            <div class="analysis-nav" role="group" aria-label="Navegar jugadas">
+              <button type="button" id="btn-nav-first" class="btn btn-classic btn-nav" title="Inicio (|<)" aria-label="Ir al inicio">
+                <span class="icon-slot" data-icon="first" aria-hidden="true"></span>
+              </button>
+              <button type="button" id="btn-nav-prev" class="btn btn-classic btn-nav" title="Anterior (<)" aria-label="Jugada anterior">
+                <span class="icon-slot" data-icon="prev" aria-hidden="true"></span>
+              </button>
+              <button type="button" id="btn-nav-next" class="btn btn-classic btn-nav" title="Siguiente (>)" aria-label="Jugada siguiente">
+                <span class="icon-slot" data-icon="next" aria-hidden="true"></span>
+              </button>
+              <button type="button" id="btn-nav-last" class="btn btn-classic btn-nav" title="Final (>|)" aria-label="Ir al final">
+                <span class="icon-slot" data-icon="last" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div id="analysis-summary" class="analysis-summary" aria-label="Resumen de clasificación"></div>
+          </div>
+          <button type="button" id="btn-analysis-close" class="btn btn-classic btn-icon-only btn-analysis-close" aria-label="Cerrar análisis">
+            <span class="icon-slot" data-icon="close" aria-hidden="true"></span>
+          </button>
         </div>
-        <div class="mini-stats-grid">
-          <div class="stat-box">
-            <span class="stat-num" id="stat-wins">0</span>
-            <span class="stat-lbl">Victorias</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-num" id="stat-draws">0</span>
-            <span class="stat-lbl">Tablas</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-num" id="stat-losses">0</span>
-            <span class="stat-lbl">Derrotas</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-num" id="stat-streak">0</span>
-            <span class="stat-lbl">Racha</span>
-          </div>
-        </div>
-      </section>
-    </aside>
-  </main>
 
-  <!-- Diálogo de Guía Integrada: Reglas, Estrategia e Historia -->
-  <dialog id="guide-dialog" class="modal-dialog" aria-labelledby="guide-dialog-title">
+        <!-- Progreso del Web Worker -->
+        <div id="analysis-progress-box" class="analysis-progress-box hidden">
+          <div class="analysis-progress-row">
+            <span id="analysis-progress-text">Analizando jugadas…</span>
+            <button type="button" id="btn-analysis-cancel" class="btn btn-classic btn-sm">Cancelar</button>
+          </div>
+          <progress id="analysis-progress-bar" class="analysis-progress-bar" value="0" max="1"></progress>
+        </div>
+
+        <!-- Contenido tras completar análisis -->
+        <div id="analysis-body" class="analysis-body hidden">
+          <!-- Franja compacta de precisión por bando y Elo estimado -->
+          <div id="analysis-metrics" class="analysis-metrics-bar hidden" aria-label="Precisión y Elo estimado"></div>
+
+          <!-- Nivel 2: Selector rápido de jugada actual + pill de clasificación + desplegable -->
+          <div class="analysis-move-bar">
+            <div class="analysis-current-wrap">
+              <span id="analysis-current-move" class="analysis-current-move">Inicio</span>
+              <span class="analysis-move-sep" aria-hidden="true">·</span>
+              <span id="detail-badge" class="cat-badge cat-optimal">Inicio</span>
+            </div>
+            <button type="button" id="btn-analysis-list-toggle" class="btn btn-classic btn-sm btn-list-toggle" aria-expanded="false" aria-controls="analysis-move-list">
+              <span id="analysis-list-toggle-label">Ver lista (0)</span>
+              <span id="analysis-list-toggle-icon" class="icon-slot" data-icon="chevron-down" aria-hidden="true"></span>
+            </button>
+          </div>
+
+          <!-- Planilla analizada bajo demanda -->
+          <div id="analysis-move-list" class="analysis-move-list hidden" role="listbox" aria-label="Planilla analizada"></div>
+
+          <!-- Nivel 3: Ficha de explicación cómoda y legible -->
+          <div id="analysis-detail" class="analysis-detail">
+            <div id="detail-pv-wrap" class="detail-pv-wrap hidden">
+              <div class="detail-pv-label">
+                <div class="detail-pv-head-left">
+                  <span>Variante recomendada:</span>
+                  <span id="detail-best-hint" class="detail-best-hint hidden"></span>
+                </div>
+                <button type="button" id="btn-pv-reset" class="btn btn-classic btn-xs hidden">Volver</button>
+              </div>
+              <div id="detail-pv-steps" class="detail-pv-steps"></div>
+            </div>
+            <p id="detail-explanation" class="detail-explanation"></p>
+            <div id="detail-factors" class="detail-factors"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Barra inferior ergonómica: Fila 1 (acciones de partida) -->
+    <footer class="actions-bar" aria-label="Controles de partida">
+      <button type="button" id="btn-new-game" class="btn btn-classic" aria-label="Nueva partida">
+        <span class="icon-slot" data-icon="new-game" aria-hidden="true"></span>
+        <span class="label-desktop">Nueva partida</span>
+        <span class="label-mobile">Nueva</span>
+      </button>
+      <button type="button" id="btn-undo" class="btn btn-classic">
+        <span class="icon-slot" data-icon="undo" aria-hidden="true"></span>
+        <span>Deshacer</span>
+      </button>
+      <button type="button" id="btn-flip" class="btn btn-classic">
+        <span class="icon-slot" data-icon="flip" aria-hidden="true"></span>
+        <span>Girar</span>
+      </button>
+      <button type="button" id="btn-download-pdn" class="btn btn-classic" aria-label="Descargar .pdn">
+        <span class="icon-slot" data-icon="download" aria-hidden="true"></span>
+        <span class="label-desktop">Descargar .pdn</span>
+        <span class="label-mobile">.pdn</span>
+      </button>
+      <button type="button" id="btn-analyze" class="btn btn-classic btn-highlight hidden" aria-label="Analizar partida">
+        <span class="icon-slot" data-icon="analyze" aria-hidden="true"></span>
+        <span class="label-desktop">Analizar partida</span>
+        <span class="label-mobile">Analizar</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Modal: Reglas oficiales (sin sección Historia) -->
+  <dialog id="rules-dialog" class="modal-dialog" aria-labelledby="rules-dialog-title">
     <div class="modal-header">
-      <h2 id="guide-dialog-title">Guía de las Damas Españolas</h2>
-      <button type="button" class="btn btn-ghost btn-close-dialog" data-close-dialog="guide-dialog" aria-label="Cerrar">✕</button>
+      <h2 id="rules-dialog-title">Reglas de las Damas Españolas</h2>
+      <button type="button" class="btn btn-classic btn-icon-only" data-close-dialog="rules-dialog" aria-label="Cerrar">
+        <span class="icon-slot" data-icon="close" aria-hidden="true"></span>
+      </button>
     </div>
     <div class="modal-tabs" role="tablist">
       <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="rules">Reglas oficiales</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="strategy">Estrategia y aperturas</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="history">Historia</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="strategy">Estrategia básica</button>
     </div>
     <div class="modal-body">
       <article id="tab-rules" class="tab-panel">
         <h3>Reglamento oficial (Govert Westerveld — Tomo I / FEDA)</h3>
         <ul>
-          <li><strong>Tablero y numeración (1–32):</strong> Se juega en un tablero de 8×8 sobre las 32 casillas oscuras activas. La esquina inferior derecha de cada jugador debe ser siempre una casilla oscura, quedando la gran diagonal (<em>calle larga</em> 1–32) a mano derecha.</li>
+          <li><strong>Tablero y numeración (1–32):</strong> Tablero de 8×8 con 32 casillas oscuras activas. La esquina inferior derecha de cada jugador es siempre una casilla oscura, quedando la calle larga (1–32) a mano derecha.</li>
           <li><strong>Disposición inicial:</strong> 12 peones blancos en las casillas <strong>1–12</strong> y 12 peones negros en las casillas <strong>21–32</strong>. Salen siempre las blancas.</li>
           <li><strong>El Peón:</strong> Avanza una casilla en diagonal hacia delante y captura saltando únicamente hacia delante (nunca hacia atrás).</li>
-          <li><strong>La Dama voladora:</strong> Un peón corona al terminar su turno en la última fila (29–32 para blancas; 1–4 para negras). La dama se mueve cualquier número de casillas libres en diagonal en los 4 sentidos y captura a distancia, aterrizando en cualquier casilla libre detrás de la pieza saltada.</li>
+          <li><strong>La Dama voladora:</strong> Un peón corona al terminar su turno en la última fila (29–32 para blancas; 1–4 para negras). La dama se mueve cualquier número de casillas libres en diagonal en los 4 sentidos y captura a distancia aterrizando en cualquier casilla libre detrás de la pieza saltada.</li>
           <li><strong>Obligación de comer y Ley de la Cantidad:</strong> Capturar es obligatorio (no existe «soplar») y debe elegirse siempre una secuencia que capture el <strong>mayor número total de piezas</strong>.</li>
-          <li><strong>Sin prioridad de dama (Westerveld §2.7):</strong> A igualdad de piezas capturadas, comer con dama no tiene preferencia sobre comer con peón; el jugador tiene libertad de elección.</li>
-          <li><strong>Retirada diferida:</strong> En capturas múltiples no se puede saltar dos veces sobre la misma pieza ni pasar de nuevo por encima de una pieza ya marcada; todas las capturadas se retiran al concluir la secuencia.</li>
-          <li><strong>Victoria y tablas oficiales:</strong> Gana quien captura todas las piezas rivales o deja al rival sin movimientos legales (ahogado/aprisionado). Son tablas: llegar a <strong>12 jugadas</strong> del bando fuerte en el final de <strong>3 damas contra 1 dama</strong>, <strong>triple repetición</strong> de posición o <strong>40 jugadas</strong> consecutivas sin movimiento de peón ni captura.</li>
+          <li><strong>Sin prioridad de dama (Westerveld §2.7):</strong> A igualdad de piezas capturadas, comer con dama no tiene preferencia sobre comer con peón; el jugador elige libremente.</li>
+          <li><strong>Retirada diferida:</strong> En capturas múltiples no se puede saltar dos veces sobre la misma pieza; todas las capturadas se retiran solo al concluir la secuencia.</li>
+          <li><strong>Victoria y tablas:</strong> Gana quien captura todas las piezas rivales o las deja sin movimientos legales. Son tablas: <strong>12 jugadas</strong> del bando fuerte en <strong>3 damas contra 1 dama</strong>, <strong>triple repetición</strong> de posición o <strong>40 jugadas</strong> sin avance de peón ni captura.</li>
         </ul>
       </article>
 
       <article id="tab-strategy" class="tab-panel hidden">
-        <h3>Principios estratégicos y teoría clásica</h3>
+        <h3>Principios estratégicos fundamentales</h3>
         <ul>
-          <li><strong>La Calle Larga (1–5–10–14–19–23–28–32):</strong> Es la arteria principal del tablero. Una dama situada en la gran diagonal controla dos frentes y frena el avance enemigo.</li>
-          <li><strong>Centro y dobles calles:</strong> Las casillas centrales (<strong>14, 15, 18, 19</strong>) y las dobles calles (<strong>4–25</strong> y <strong>8–29</strong>) proporcionan máxima movilidad y amenazan rupturas tácticas.</li>
-          <li><strong>Conservación de la fila base:</strong> Mantener las casillas puente (<strong>2 y 3</strong> en blancas; <strong>30 y 31</strong> en negras) y la esquina <strong>1 / 32</strong> impide coronaciones rápidas del rival.</li>
-          <li><strong>Apertura Real (<code>10-14 23-19</code>):</strong> La apertura más célebre y profunda de la teoría española, disputando desde el primer instante la calle larga. Otras salidas firmes son <code>11-15 22-18</code> y <code>9-13 23-19</code>.</li>
-          <li><strong>Golpes tácticos y «la horca»:</strong> Gracias a la captura obligatoria, sacrificar 1, 2 o hasta 3 peones permite despejar casillas clave y rematar con capturas múltiples hasta coronar (como en los Diagramas 45, 47, 50 y 51 de Westerveld).</li>
-        </ul>
-      </article>
-
-      <article id="tab-history" class="tab-panel hidden">
-        <h3>Cuatro siglos de tratados españoles</h3>
-        <ul>
-          <li><strong>Juan de Timoneda (1547, Valencia):</strong> Publicó el tratado pionero sobre el <em>ingenioso juego del marro de punta</em>, piedra fundacional de la literatura impresa sobre las damas en Europa.</li>
-          <li><strong>Pedro Ruiz Montero (1591, Valencia):</strong> Autor del <em>Libro del Juego de las Damas, vulgarmente nombrado El Marro</em>, donde consolidó análisis de salidas, celadas y principios posicionales del juego español clásico.</li>
-          <li><strong>Pablo Cecina Rica y Fergel (1718):</strong> Escribió la célebre <em>Médula Eutropélica Calculatoria, que enseña a jugar a las Damas con espada y bróquel</em>, cumbre del análisis sistemático del siglo XVIII.</li>
-          <li><strong>Govert Westerveld (investigación moderna):</strong> Historiador, estudioso y autor de <em>Damas Españolas: Reglas y Estrategia (Tomo I)</em>, cuya labor documental recuperó la tradición de los maestros clásicos y sistematizó la enseñanza moderna de golpes, aperturas y finales.</li>
+          <li><strong>La Calle Larga (1–5–10–14–19–23–28–32):</strong> Eje principal del tablero. Controlarla con damas y peones restringe los desplazamientos enemigos en ambos flancos.</li>
+          <li><strong>Centro y dobles calles:</strong> Las casillas centrales (<strong>14, 15, 18, 19</strong>) y las dobles calles (<strong>4–25</strong> y <strong>8–29</strong>) maximizan la movilidad.</li>
+          <li><strong>Fila base defensiva:</strong> Conservar las casillas puente (<strong>2 y 3</strong> en blancas; <strong>30 y 31</strong> en negras) retrasa la coronación del rival.</li>
+          <li><strong>Salidas firmes:</strong> <code>10-14 23-19</code> (Apertura Real), <code>11-15 22-18</code> y <code>9-13 23-19</code>.</li>
         </ul>
       </article>
     </div>
   </dialog>
 
-  <!-- Diálogo de Práctica: Diagramas de Westerveld y Finales -->
+  <!-- Modal: Práctica (Diagramas 45, 47, 50, 51 y Final 3v1) -->
   <dialog id="practice-dialog" class="modal-dialog" aria-labelledby="practice-dialog-title">
     <div class="modal-header">
-      <h2 id="practice-dialog-title">Práctica: Golpes de Westerveld y Finales</h2>
-      <button type="button" class="btn btn-ghost btn-close-dialog" data-close-dialog="practice-dialog" aria-label="Cerrar">✕</button>
+      <h2 id="practice-dialog-title">Práctica: Diagramas de Westerveld y Final 3v1</h2>
+      <button type="button" class="btn btn-classic btn-icon-only" data-close-dialog="practice-dialog" aria-label="Cerrar">
+        <span class="icon-slot" data-icon="close" aria-hidden="true"></span>
+      </button>
     </div>
     <div class="modal-body">
-      <p class="modal-intro">Carga un diagrama táctico clásico del Tomo I de Govert Westerveld o practica el final reglamentario de 3 damas contra 1 frente al motor de IA.</p>
+      <p class="modal-intro">Carga un diagrama táctico (45, 47, 50, 51) o entrena el final oficial de 3 damas contra 1 frente al motor de IA.</p>
       <div id="practice-list" class="practice-list"></div>
     </div>
   </dialog>
 
-  <!-- Diálogo de Estadísticas Detalladas -->
-  <dialog id="stats-dialog" class="modal-dialog" aria-labelledby="stats-dialog-title">
+  <!-- Modal: Estadísticas locales e historial de partidas -->
+  <dialog id="stats-dialog" class="modal-dialog modal-dialog-stats" aria-labelledby="stats-dialog-title">
     <div class="modal-header">
-      <h2 id="stats-dialog-title">Estadísticas locales por nivel</h2>
-      <button type="button" class="btn btn-ghost btn-close-dialog" data-close-dialog="stats-dialog" aria-label="Cerrar">✕</button>
+      <h2 id="stats-dialog-title">Estadísticas e historial</h2>
+      <button type="button" class="btn btn-classic btn-icon-only" data-close-dialog="stats-dialog" aria-label="Cerrar">
+        <span class="icon-slot" data-icon="close" aria-hidden="true"></span>
+      </button>
+    </div>
+    <div class="modal-tabs" role="tablist">
+      <button type="button" id="tab-btn-stats-summary" class="tab-btn active" role="tab" aria-selected="true" data-tab="stats-summary">Resumen por nivel</button>
+      <button type="button" id="tab-btn-stats-history" class="tab-btn" role="tab" aria-selected="false" data-tab="stats-history">Historial <span id="history-tab-count" class="tab-count"></span></button>
     </div>
     <div class="modal-body">
-      <div id="stats-table-container" class="stats-table-container"></div>
-      <div class="modal-footer-actions">
-        <button type="button" id="btn-reset-stats" class="btn btn-danger">Reiniciar estadísticas</button>
-      </div>
+      <section id="tab-stats-summary" class="tab-panel">
+        <div id="stats-table-container" class="stats-table-container"></div>
+        <div class="modal-footer-actions">
+          <button type="button" id="btn-reset-stats" class="btn btn-classic btn-danger">Reiniciar estadísticas</button>
+        </div>
+      </section>
+
+      <section id="tab-stats-history" class="tab-panel hidden">
+        <div id="history-list" class="history-list" aria-label="Historial de partidas guardadas"></div>
+        <div class="modal-footer-actions history-footer">
+          <span id="history-count-meta" class="history-count-meta"></span>
+          <button type="button" id="btn-clear-history" class="btn btn-classic btn-danger">Borrar historial</button>
+        </div>
+      </section>
     </div>
   </dialog>
 

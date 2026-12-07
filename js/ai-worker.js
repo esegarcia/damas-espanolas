@@ -1,7 +1,8 @@
-// Web Worker del motor de IA — Damas Españolas
-// Ejecuta la búsqueda Minimax/Alfa-Beta/Iterative Deepening fuera del hilo de la UI.
+// Web Worker del motor de IA y análisis post-partida — Damas Españolas
+// Ejecuta la búsqueda Minimax/Alfa-Beta/Iterative Deepening y el análisis histórico fuera del hilo de la UI.
 
 import { DraughtsEngine } from './engine.js';
+import { analyzeFullGame } from './analysis.js';
 
 const engine = new DraughtsEngine();
 
@@ -47,6 +48,40 @@ self.addEventListener('message', (event) => {
         type: 'ERROR',
         requestId,
         message: err instanceof Error ? err.message : 'Error interno del motor de IA',
+      });
+    }
+    return;
+  }
+
+  if (msg.type === 'ANALYZE_GAME') {
+    const { requestId, initialBoard, initialTurn, moves, maxDepth, timePerPlyMs } = msg;
+    try {
+      const report = analyzeFullGame(engine, {
+        initialBoard: new Uint8Array(initialBoard),
+        initialTurn,
+        moves: Array.isArray(moves) ? moves : [],
+        maxDepth: maxDepth || 10,
+        timePerPlyMs: timePerPlyMs || 340,
+        onProgress: (prog) => {
+          self.postMessage({
+            type: 'ANALYSIS_PROGRESS',
+            requestId,
+            current: prog.current,
+            total: prog.total,
+          });
+        },
+      });
+
+      self.postMessage({
+        type: 'ANALYSIS_RESULT',
+        requestId,
+        report,
+      });
+    } catch (err) {
+      self.postMessage({
+        type: 'ERROR',
+        requestId,
+        message: err instanceof Error ? err.message : 'Error durante el análisis de la partida',
       });
     }
   }
