@@ -22,6 +22,7 @@ export function createBrandSvg() {
     height: '22',
     'aria-hidden': 'true',
   });
+  svg.appendChild(createSvgElement('rect', { x: 1, y: 1.8, width: 22, height: 22, rx: 1.5, class: 'brand-frame-shadow' }));
   svg.appendChild(createSvgElement('rect', { x: 1, y: 1, width: 22, height: 22, rx: 1.5, class: 'brand-frame' }));
   svg.appendChild(createSvgElement('rect', { x: 2.5, y: 2.5, width: 19, height: 19, fill: 'none', class: 'brand-fillet' }));
   svg.appendChild(createSvgElement('rect', { x: 3.5, y: 3.5, width: 8.5, height: 8.5, class: 'brand-sq-dark' }));

@@ -57,6 +57,7 @@ import {
   buildPdnFilename,
   downloadPdnFile,
 } from './pdn.js';
+import { applyThemeTextures } from './textures.js';
 
 // Diagramas clásicos de Govert Westerveld (Tomo I) y final reglamentario 3D vs 1D
 export const PRACTICE_PUZZLES = Object.freeze([
@@ -580,6 +581,7 @@ function applyTheme(themeId, persist = false) {
   const meta = THEMES.find((t) => t.id === themeId) || THEMES[0];
   app.settings.theme = meta.id;
   document.documentElement.dataset.theme = meta.id;
+  applyThemeTextures(meta.id);
 
   if (dom.themeLabel) {
     dom.themeLabel.textContent = meta.shortLabel;
@@ -761,7 +763,7 @@ function handleSquareClick(sq) {
         return;
       }
       app.stepPrefix.push(sq);
-      renderBoard();
+      updateBoardSelection();
       return;
     }
 
@@ -782,7 +784,7 @@ function handleSquareClick(sq) {
         app.selectedSq = sq;
         app.stepPrefix = [sq];
       }
-      renderBoard();
+      updateBoardSelection();
       return;
     }
   }
@@ -790,7 +792,7 @@ function handleSquareClick(sq) {
   if (app.selectedSq !== 0) {
     app.selectedSq = 0;
     app.stepPrefix = [];
-    renderBoard();
+    updateBoardSelection();
   }
 }
 
@@ -847,49 +849,49 @@ function getDisplayedBoardContext() {
   };
 }
 
-// --- Renderizado del tablero 8x8 y overlay de análisis ---
-function renderBoard() {
-  const ctx = getDisplayedBoardContext();
-  const displayState = ctx.state;
+// --- Renderizado incremental del tablero 8x8 y actualización quirúrgica de selección ---
+const boardDom = {
+  initialized: false,
+  perspective: 0,
+  interactive: null,
+  darkCells: [],
+  bySq: new Array(33).fill(null),
+  lastFromSq: 0,
+  lastToSq: 0,
+  selectedSq: 0,
+  mandatorySqs: new Set(),
+  targetDots: new Map(),
+  pendingCapturedSqs: new Set(),
+  hintSqs: new Set(),
+  arrowKey: '',
+};
+
+function formatSquareAriaLabel(sq, piece) {
+  const pieceDesc =
+    piece === EMPTY
+      ? 'vacía'
+      : piece === W_PAWN
+        ? 'peón blanco'
+        : piece === W_KING
+          ? 'dama blanca'
+          : piece === B_PAWN
+            ? 'peón negro'
+            : 'dama negra';
+  return `Casilla ${sq}, ${pieceDesc}`;
+}
+
+function ensureBoardGrid() {
+  if (boardDom.initialized) return;
+
   const fragment = document.createDocumentFragment();
-
-  const mandatorySources = new Set();
-  const stepTargets = new Set();
-  const finalTargets = new Set();
-  const pendingCaptured = new Set();
-  let candidates = [];
-
-  if (ctx.interactive) {
-    const hasMandatoryCapture = app.legalMoves.length > 0 && app.legalMoves[0].isCapture;
-    if (hasMandatoryCapture && !app.aiThinking && app.state.turn === app.settings.playerSide) {
-      for (const m of app.legalMoves) mandatorySources.add(m.from);
-    }
-
-    candidates = getCandidateMovesForSelection();
-    const nextStepIdx = app.stepPrefix.length;
-    for (const m of candidates) {
-      if (m.path[nextStepIdx] !== undefined) stepTargets.add(m.path[nextStepIdx]);
-      finalTargets.add(m.to);
-    }
-    if (candidates.length > 0 && app.stepPrefix.length > 1) {
-      const sample = candidates[0];
-      for (let i = 0; i < app.stepPrefix.length - 1 && i < sample.captures.length; i++) {
-        pendingCaptured.add(sample.captures[i]);
-      }
-    }
-  }
-
-  const lastMove = ctx.lastMove;
-  const hintSet = ctx.interactive ? new Set(app.hintSquares) : new Set();
-
   for (let visRow = 0; visRow < 8; visRow++) {
     for (let visCol = 0; visCol < 8; visCol++) {
-      const sq = visualToSq(visRow, visCol, app.perspective);
+      const isDark = ((visRow + visCol) & 1) === 0;
       const cell = document.createElement('button');
       cell.type = 'button';
       cell.setAttribute('role', 'gridcell');
 
-      if (sq === 0) {
+      if (!isDark) {
         cell.className = 'cell cell-light';
         cell.tabIndex = -1;
         cell.setAttribute('aria-hidden', 'true');
@@ -897,63 +899,304 @@ function renderBoard() {
         continue;
       }
 
-      const classes = ['cell', 'cell-dark'];
-      if (ctx.interactive) classes.push('cell-playable');
-      if (lastMove && lastMove.from === sq) classes.push('cell-last-from');
-      if (lastMove && lastMove.to === sq) classes.push('cell-last-to');
-      if (ctx.interactive && app.selectedSq === sq) classes.push('cell-selected');
-      if (mandatorySources.has(sq) && app.selectedSq === 0) classes.push('cell-mandatory');
-      if (hintSet.has(sq)) classes.push('cell-hint');
-      cell.className = classes.join(' ');
-      cell.dataset.sq = String(sq);
-
-      const piece = displayState.board[sq];
-      const pieceDesc =
-        piece === EMPTY
-          ? 'vacía'
-          : piece === W_PAWN
-            ? 'peón blanco'
-            : piece === W_KING
-              ? 'dama blanca'
-              : piece === B_PAWN
-                ? 'peón negro'
-                : 'dama negra';
-      cell.setAttribute('aria-label', `Casilla ${sq}, ${pieceDesc}`);
-
-      // Número oficial discreto 1–32 en esquina
+      cell.className = 'cell cell-dark';
       const numSpan = document.createElement('span');
       numSpan.className = 'sq-number';
-      numSpan.textContent = String(sq);
       cell.appendChild(numSpan);
 
-      if (piece !== EMPTY) {
-        const pieceSvg = buildPieceSvg(piece);
-        if (pendingCaptured.has(sq)) {
-          pieceSvg.classList.add('piece-captured-pending');
-        }
-        cell.appendChild(pieceSvg);
-      }
-
-      if (stepTargets.has(sq) || finalTargets.has(sq)) {
-        const dot = document.createElement('span');
-        const isCaptureMove = candidates.length > 0 && candidates[0].isCapture;
-        const isIntermediateOnly = stepTargets.has(sq) && !finalTargets.has(sq);
-        if (isIntermediateOnly) {
-          dot.className = 'target-dot target-dot-step';
-        } else if (isCaptureMove) {
-          dot.className = 'target-dot target-dot-capture';
-        } else {
-          dot.className = 'target-dot';
-        }
-        cell.appendChild(dot);
-      }
-
+      boardDom.darkCells.push({
+        visRow,
+        visCol,
+        cell,
+        numSpan,
+        sq: 0,
+        ariaSq: 0,
+        pieceEl: null,
+        pieceCode: EMPTY,
+        dotEl: null,
+        dotKind: '',
+      });
       fragment.appendChild(cell);
     }
   }
 
   dom.board.replaceChildren(fragment);
-  renderOverlayArrow(dom.boardOverlay, ctx.arrowPath, app.perspective, ctx.arrowVariant);
+  boardDom.initialized = true;
+}
+
+function clearBoardTransientVisuals() {
+  if (boardDom.lastFromSq !== 0) {
+    boardDom.bySq[boardDom.lastFromSq]?.cell.classList.remove('cell-last-from');
+    boardDom.lastFromSq = 0;
+  }
+  if (boardDom.lastToSq !== 0) {
+    boardDom.bySq[boardDom.lastToSq]?.cell.classList.remove('cell-last-to');
+    boardDom.lastToSq = 0;
+  }
+  if (boardDom.selectedSq !== 0) {
+    boardDom.bySq[boardDom.selectedSq]?.cell.classList.remove('cell-selected');
+    boardDom.selectedSq = 0;
+  }
+  for (const sq of boardDom.mandatorySqs) {
+    boardDom.bySq[sq]?.cell.classList.remove('cell-mandatory');
+  }
+  boardDom.mandatorySqs.clear();
+
+  for (const sq of boardDom.targetDots.keys()) {
+    const slot = boardDom.bySq[sq];
+    if (slot && slot.dotEl) {
+      slot.dotEl.remove();
+      slot.dotEl = null;
+      slot.dotKind = '';
+    }
+  }
+  boardDom.targetDots.clear();
+
+  for (const sq of boardDom.pendingCapturedSqs) {
+    boardDom.bySq[sq]?.pieceEl?.classList.remove('piece-captured-pending');
+  }
+  boardDom.pendingCapturedSqs.clear();
+
+  for (const sq of boardDom.hintSqs) {
+    boardDom.bySq[sq]?.cell.classList.remove('cell-hint');
+  }
+  boardDom.hintSqs.clear();
+}
+
+function syncBoardPerspective(perspective) {
+  if (boardDom.perspective === perspective) return;
+
+  if (boardDom.perspective !== 0) {
+    clearBoardTransientVisuals();
+  }
+
+  boardDom.bySq.fill(null);
+  for (let i = 0; i < boardDom.darkCells.length; i++) {
+    const slot = boardDom.darkCells[i];
+    const sq = visualToSq(slot.visRow, slot.visCol, perspective);
+    slot.sq = sq;
+    slot.cell.dataset.sq = String(sq);
+    slot.numSpan.textContent = String(sq);
+    boardDom.bySq[sq] = slot;
+  }
+  boardDom.perspective = perspective;
+}
+
+function syncBoardPieces(displayState, interactive) {
+  if (boardDom.interactive !== interactive) {
+    for (let i = 0; i < boardDom.darkCells.length; i++) {
+      boardDom.darkCells[i].cell.classList.toggle('cell-playable', interactive);
+    }
+    boardDom.interactive = interactive;
+  }
+
+  for (let sq = 1; sq <= 32; sq++) {
+    const slot = boardDom.bySq[sq];
+    if (!slot) continue;
+
+    const piece = displayState.board[sq];
+    const pieceChanged = slot.pieceCode !== piece;
+
+    if (pieceChanged) {
+      if (slot.pieceEl) {
+        slot.pieceEl.remove();
+        slot.pieceEl = null;
+      }
+      if (piece !== EMPTY) {
+        const pieceSvg = buildPieceSvg(piece);
+        if (boardDom.pendingCapturedSqs.has(sq)) {
+          pieceSvg.classList.add('piece-captured-pending');
+        }
+        slot.cell.insertBefore(pieceSvg, slot.dotEl || null);
+        slot.pieceEl = pieceSvg;
+      } else {
+        boardDom.pendingCapturedSqs.delete(sq);
+      }
+      slot.pieceCode = piece;
+    }
+
+    if (pieceChanged || slot.ariaSq !== sq) {
+      slot.cell.setAttribute('aria-label', formatSquareAriaLabel(sq, piece));
+      slot.ariaSq = sq;
+    }
+  }
+}
+
+function syncLastMoveHighlight(lastMove) {
+  const nextFrom = lastMove ? lastMove.from : 0;
+  const nextTo = lastMove ? lastMove.to : 0;
+
+  if (boardDom.lastFromSq !== nextFrom) {
+    if (boardDom.lastFromSq !== 0) {
+      boardDom.bySq[boardDom.lastFromSq]?.cell.classList.remove('cell-last-from');
+    }
+    if (nextFrom !== 0) {
+      boardDom.bySq[nextFrom]?.cell.classList.add('cell-last-from');
+    }
+    boardDom.lastFromSq = nextFrom;
+  }
+
+  if (boardDom.lastToSq !== nextTo) {
+    if (boardDom.lastToSq !== 0) {
+      boardDom.bySq[boardDom.lastToSq]?.cell.classList.remove('cell-last-to');
+    }
+    if (nextTo !== 0) {
+      boardDom.bySq[nextTo]?.cell.classList.add('cell-last-to');
+    }
+    boardDom.lastToSq = nextTo;
+  }
+}
+
+// Actualiza exclusivamente resaltados de selección, destinos válidos, obligatorias y pistas sin tocar las fichas SVG
+function updateBoardSelection(ctx = getDisplayedBoardContext()) {
+  if (!boardDom.initialized) {
+    renderBoard();
+    return;
+  }
+
+  const nextSelected = ctx.interactive ? app.selectedSq : 0;
+  const nextMandatory = new Set();
+  const nextTargets = new Map();
+  const nextPendingCaptured = new Set();
+  const nextHints = ctx.interactive ? new Set(app.hintSquares) : new Set();
+
+  if (ctx.interactive) {
+    const hasMandatoryCapture = app.legalMoves.length > 0 && app.legalMoves[0].isCapture;
+    if (
+      hasMandatoryCapture &&
+      nextSelected === 0 &&
+      !app.aiThinking &&
+      app.state.turn === app.settings.playerSide
+    ) {
+      for (const m of app.legalMoves) nextMandatory.add(m.from);
+    }
+
+    const candidates = getCandidateMovesForSelection();
+    if (candidates.length > 0) {
+      const stepTargets = new Set();
+      const finalTargets = new Set();
+      const nextStepIdx = app.stepPrefix.length;
+
+      for (const m of candidates) {
+        if (m.path[nextStepIdx] !== undefined) stepTargets.add(m.path[nextStepIdx]);
+        finalTargets.add(m.to);
+      }
+
+      const isCaptureMove = candidates[0].isCapture;
+      for (const sq of stepTargets) {
+        if (!finalTargets.has(sq)) {
+          nextTargets.set(sq, 'target-dot target-dot-step');
+        }
+      }
+      for (const sq of finalTargets) {
+        nextTargets.set(sq, isCaptureMove ? 'target-dot target-dot-capture' : 'target-dot');
+      }
+
+      if (app.stepPrefix.length > 1) {
+        const sample = candidates[0];
+        for (let i = 0; i < app.stepPrefix.length - 1 && i < sample.captures.length; i++) {
+          nextPendingCaptured.add(sample.captures[i]);
+        }
+      }
+    }
+  }
+
+  // 1. Casilla seleccionada
+  if (boardDom.selectedSq !== nextSelected) {
+    if (boardDom.selectedSq !== 0) {
+      boardDom.bySq[boardDom.selectedSq]?.cell.classList.remove('cell-selected');
+    }
+    if (nextSelected !== 0) {
+      boardDom.bySq[nextSelected]?.cell.classList.add('cell-selected');
+    }
+    boardDom.selectedSq = nextSelected;
+  }
+
+  // 2. Fichas con captura obligatoria
+  for (const sq of boardDom.mandatorySqs) {
+    if (!nextMandatory.has(sq)) {
+      boardDom.bySq[sq]?.cell.classList.remove('cell-mandatory');
+    }
+  }
+  for (const sq of nextMandatory) {
+    if (!boardDom.mandatorySqs.has(sq)) {
+      boardDom.bySq[sq]?.cell.classList.add('cell-mandatory');
+    }
+  }
+  boardDom.mandatorySqs = nextMandatory;
+
+  // 3. Puntos de casillas válidas de destino
+  for (const sq of boardDom.targetDots.keys()) {
+    if (!nextTargets.has(sq)) {
+      const slot = boardDom.bySq[sq];
+      if (slot && slot.dotEl) {
+        slot.dotEl.remove();
+        slot.dotEl = null;
+        slot.dotKind = '';
+      }
+    }
+  }
+  for (const [sq, dotClass] of nextTargets.entries()) {
+    const slot = boardDom.bySq[sq];
+    if (!slot) continue;
+    if (slot.dotEl) {
+      if (slot.dotKind !== dotClass) {
+        slot.dotEl.className = dotClass;
+        slot.dotKind = dotClass;
+      }
+    } else {
+      const dot = document.createElement('span');
+      dot.className = dotClass;
+      slot.cell.appendChild(dot);
+      slot.dotEl = dot;
+      slot.dotKind = dotClass;
+    }
+  }
+  boardDom.targetDots = nextTargets;
+
+  // 4. Piezas pendientes de retirar en captura múltiple paso a paso
+  for (const sq of boardDom.pendingCapturedSqs) {
+    if (!nextPendingCaptured.has(sq)) {
+      boardDom.bySq[sq]?.pieceEl?.classList.remove('piece-captured-pending');
+    }
+  }
+  for (const sq of nextPendingCaptured) {
+    if (!boardDom.pendingCapturedSqs.has(sq)) {
+      boardDom.bySq[sq]?.pieceEl?.classList.add('piece-captured-pending');
+    }
+  }
+  boardDom.pendingCapturedSqs = nextPendingCaptured;
+
+  // 5. Casillas de pista en modo práctica
+  for (const sq of boardDom.hintSqs) {
+    if (!nextHints.has(sq)) {
+      boardDom.bySq[sq]?.cell.classList.remove('cell-hint');
+    }
+  }
+  for (const sq of nextHints) {
+    if (!boardDom.hintSqs.has(sq)) {
+      boardDom.bySq[sq]?.cell.classList.add('cell-hint');
+    }
+  }
+  boardDom.hintSqs = nextHints;
+}
+
+function syncOverlayArrow(arrowPath, perspective, arrowVariant) {
+  const pathKey = Array.isArray(arrowPath) && arrowPath.length >= 2 ? arrowPath.join(',') : '';
+  const nextKey = `${perspective}|${arrowVariant}|${pathKey}`;
+  if (boardDom.arrowKey === nextKey) return;
+  renderOverlayArrow(dom.boardOverlay, arrowPath, perspective, arrowVariant);
+  boardDom.arrowKey = nextKey;
+}
+
+function renderBoard() {
+  ensureBoardGrid();
+  const ctx = getDisplayedBoardContext();
+  syncBoardPerspective(app.perspective);
+  syncBoardPieces(ctx.state, ctx.interactive);
+  syncLastMoveHighlight(ctx.lastMove);
+  updateBoardSelection(ctx);
+  syncOverlayArrow(ctx.arrowPath, app.perspective, ctx.arrowVariant);
 }
 
 // --- Barra de estado y controles ---
@@ -2135,7 +2378,7 @@ function bindEvents() {
     if (!puzzle) return;
     app.hintSquares = puzzle.hintSquares.slice();
     dom.aiTelemetry.textContent = `Pista: ${puzzle.hint}`;
-    renderBoard();
+    updateBoardSelection();
   });
 
   dom.btnPracticeReset.addEventListener('click', () => {
