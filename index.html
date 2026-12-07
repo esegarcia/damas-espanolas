@@ -103,8 +103,45 @@
       </div>
     </div>
 
-    <!-- Área central protagonista: Tablero 8x8 a sangre con barra eval de 4 px + Panel de análisis post-partida -->
+    <!-- Área central protagonista: Marcador e historial + Tablero 8x8 a sangre con barra eval de 4 px + Análisis post-partida -->
     <main id="workspace-main" class="workspace-main">
+      <!-- Bloque superior en móvil / columna lateral en escritorio: Marcador + Historial de jugadas -->
+      <section id="match-hud" class="match-hud" aria-label="Marcador e historial de jugadas">
+        <div id="scoreboard" class="scoreboard" aria-label="Marcador de jugadores y material">
+          <div id="score-row-opponent" class="score-row score-row-opponent">
+            <div class="score-player">
+              <span id="opp-side-dot" class="piece-dot piece-dot-b" aria-hidden="true"></span>
+              <span id="opp-name" class="score-name">IA · Intermedio</span>
+              <span id="opp-pieces" class="score-pieces" aria-label="Piezas restantes del rival">12</span>
+            </div>
+            <div class="score-material">
+              <div id="opp-captured" class="captured-strip" aria-label="Fichas capturadas por el rival"></div>
+              <span id="opp-adv" class="adv-badge hidden" aria-label="Ventaja del rival"></span>
+            </div>
+          </div>
+
+          <div id="score-row-player" class="score-row score-row-player">
+            <div class="score-player">
+              <span id="player-side-dot" class="piece-dot piece-dot-w" aria-hidden="true"></span>
+              <span id="player-name" class="score-name">Tú</span>
+              <span id="player-pieces" class="score-pieces" aria-label="Tus piezas restantes">12</span>
+            </div>
+            <div class="score-material">
+              <div id="player-captured" class="captured-strip" aria-label="Fichas capturadas por ti"></div>
+              <span id="player-adv" class="adv-badge hidden" aria-label="Tu ventaja"></span>
+            </div>
+          </div>
+        </div>
+
+        <div id="live-moves-panel" class="live-moves-panel" aria-label="Historial de jugadas en curso">
+          <div class="live-moves-head">
+            <span class="live-moves-title">Jugadas</span>
+            <span id="live-moves-meta" class="live-moves-meta">Inicio</span>
+          </div>
+          <div id="live-moves-list" class="live-moves-list" role="log" aria-live="off" aria-label="Jugadas realizadas"></div>
+        </div>
+      </section>
+
       <div class="board-slot">
         <div class="board-stage">
           <div class="eval-bar-strip" aria-label="Barra de evaluación">
@@ -227,10 +264,8 @@
       </button>
     </footer>
 
-    <!-- Faldón inferior de nogal con la línea compacta de notación en curso -->
-    <section id="notation-skirt" class="notation-skirt" aria-label="Notación de jugadas en curso">
-      <div id="live-moves-line" class="live-moves-line" role="log" aria-live="off" aria-label="Jugadas realizadas"></div>
-    </section>
+    <!-- Remate decorativo inferior de nogal (walnut_skirt.png) -->
+    <div id="notation-skirt" class="notation-skirt" aria-hidden="true"></div>
   </div>
 
   <!-- Modal: Reglas oficiales (sin sección Historia) -->

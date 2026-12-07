@@ -170,8 +170,22 @@ const dom = {
   workspaceMain: document.getElementById('workspace-main'),
   board: document.getElementById('board'),
   boardOverlay: document.getElementById('board-overlay'),
-  // Notación en curso en el faldón inferior
-  liveMovesLine: document.getElementById('live-moves-line'),
+  // Bloque marcador e historial de jugadas en curso
+  matchHud: document.getElementById('match-hud'),
+  scoreRowOpponent: document.getElementById('score-row-opponent'),
+  scoreRowPlayer: document.getElementById('score-row-player'),
+  oppSideDot: document.getElementById('opp-side-dot'),
+  oppName: document.getElementById('opp-name'),
+  oppPieces: document.getElementById('opp-pieces'),
+  oppCaptured: document.getElementById('opp-captured'),
+  oppAdv: document.getElementById('opp-adv'),
+  playerSideDot: document.getElementById('player-side-dot'),
+  playerName: document.getElementById('player-name'),
+  playerPieces: document.getElementById('player-pieces'),
+  playerCaptured: document.getElementById('player-captured'),
+  playerAdv: document.getElementById('player-adv'),
+  liveMovesMeta: document.getElementById('live-moves-meta'),
+  liveMovesList: document.getElementById('live-moves-list'),
   turnBadge: document.getElementById('turn-badge'),
   statusText: document.getElementById('status-text'),
   aiTelemetry: document.getElementById('ai-telemetry'),
@@ -851,7 +865,6 @@ const boardDom = {
   lastToSq: 0,
   selectedSq: 0,
   mandatorySqs: new Set(),
-  targetSqs: new Map(),
   pendingCapturedSqs: new Set(),
   hintSqs: new Set(),
   arrowKey: '',
@@ -930,14 +943,6 @@ function clearBoardTransientVisuals() {
     boardDom.bySq[sq]?.cell.classList.remove('cell-mandatory');
   }
   boardDom.mandatorySqs.clear();
-
-  for (const sq of boardDom.targetSqs.keys()) {
-    const slot = boardDom.bySq[sq];
-    if (slot) {
-      slot.cell.classList.remove('cell-target', 'cell-target-step');
-    }
-  }
-  boardDom.targetSqs.clear();
 
   for (const sq of boardDom.pendingCapturedSqs) {
     boardDom.bySq[sq]?.pieceEl?.classList.remove('piece-captured-pending');
@@ -1034,7 +1039,7 @@ function syncLastMoveHighlight(lastMove) {
   }
 }
 
-// Actualiza exclusivamente resaltados de selección, destinos válidos, obligatorias y pistas sin tocar las fichas SVG
+// Actualiza exclusivamente selección sutil, avisos de captura obligatoria, capturas pendientes y pistas (sin marcar destinos válidos)
 function updateBoardSelection(ctx = getDisplayedBoardContext()) {
   if (!boardDom.initialized) {
     renderBoard();
@@ -1043,7 +1048,6 @@ function updateBoardSelection(ctx = getDisplayedBoardContext()) {
 
   const nextSelected = ctx.interactive ? app.selectedSq : 0;
   const nextMandatory = new Set();
-  const nextTargets = new Map();
   const nextPendingCaptured = new Set();
   const nextHints = ctx.interactive ? new Set(app.hintSquares) : new Set();
 
@@ -1058,27 +1062,9 @@ function updateBoardSelection(ctx = getDisplayedBoardContext()) {
       for (const m of app.legalMoves) nextMandatory.add(m.from);
     }
 
-    const candidates = getCandidateMovesForSelection();
-    if (candidates.length > 0) {
-      const stepTargets = new Set();
-      const finalTargets = new Set();
-      const nextStepIdx = app.stepPrefix.length;
-
-      for (const m of candidates) {
-        if (m.path[nextStepIdx] !== undefined) stepTargets.add(m.path[nextStepIdx]);
-        finalTargets.add(m.to);
-      }
-
-      for (const sq of stepTargets) {
-        if (!finalTargets.has(sq)) {
-          nextTargets.set(sq, 'step');
-        }
-      }
-      for (const sq of finalTargets) {
-        nextTargets.set(sq, 'final');
-      }
-
-      if (app.stepPrefix.length > 1) {
+    if (app.stepPrefix.length > 1) {
+      const candidates = getCandidateMovesForSelection();
+      if (candidates.length > 0) {
         const sample = candidates[0];
         for (let i = 0; i < app.stepPrefix.length - 1 && i < sample.captures.length; i++) {
           nextPendingCaptured.add(sample.captures[i]);
@@ -1087,7 +1073,7 @@ function updateBoardSelection(ctx = getDisplayedBoardContext()) {
     }
   }
 
-  // 1. Casilla seleccionada
+  // 1. Casilla seleccionada (realce sutil en ficha y borde fino)
   if (boardDom.selectedSq !== nextSelected) {
     if (boardDom.selectedSq !== 0) {
       boardDom.bySq[boardDom.selectedSq]?.cell.classList.remove('cell-selected');
@@ -1111,24 +1097,7 @@ function updateBoardSelection(ctx = getDisplayedBoardContext()) {
   }
   boardDom.mandatorySqs = nextMandatory;
 
-  // 3. Casillas válidas de destino en verde sólido #00d400 (sin crear ni destruir nodos)
-  for (const sq of boardDom.targetSqs.keys()) {
-    if (!nextTargets.has(sq)) {
-      boardDom.bySq[sq]?.cell.classList.remove('cell-target', 'cell-target-step');
-    }
-  }
-  for (const [sq, kind] of nextTargets.entries()) {
-    const slot = boardDom.bySq[sq];
-    if (!slot) continue;
-    const prevKind = boardDom.targetSqs.get(sq);
-    if (prevKind !== kind) {
-      slot.cell.classList.add('cell-target');
-      slot.cell.classList.toggle('cell-target-step', kind === 'step');
-    }
-  }
-  boardDom.targetSqs = nextTargets;
-
-  // 4. Piezas pendientes de retirar en captura múltiple paso a paso
+  // 3. Piezas pendientes de retirar en captura múltiple paso a paso
   for (const sq of boardDom.pendingCapturedSqs) {
     if (!nextPendingCaptured.has(sq)) {
       boardDom.bySq[sq]?.pieceEl?.classList.remove('piece-captured-pending');
@@ -1141,7 +1110,7 @@ function updateBoardSelection(ctx = getDisplayedBoardContext()) {
   }
   boardDom.pendingCapturedSqs = nextPendingCaptured;
 
-  // 5. Casillas de pista en modo práctica
+  // 4. Casillas de pista en modo práctica
   for (const sq of boardDom.hintSqs) {
     if (!nextHints.has(sq)) {
       boardDom.bySq[sq]?.cell.classList.remove('cell-hint');
@@ -1197,11 +1166,106 @@ function getGameOverMessage(status) {
   return 'Tablas';
 }
 
+function formatPiecesSummary(total, kings) {
+  return kings > 0 ? `${total} · ${kings}D` : String(total);
+}
+
+function renderCapturedStrip(container, count, capturedSide) {
+  if (!container) return;
+  if (count <= 0) {
+    container.replaceChildren();
+    container.setAttribute('aria-label', '0 fichas capturadas');
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  const dotsWrap = document.createElement('span');
+  dotsWrap.className = 'cap-dots';
+  dotsWrap.setAttribute('aria-hidden', 'true');
+
+  const dotCls = capturedSide === WHITE ? 'cap-dot cap-dot-w' : 'cap-dot cap-dot-b';
+  const visibleDots = Math.min(count, 12);
+  for (let i = 0; i < visibleDots; i++) {
+    const dot = document.createElement('span');
+    dot.className = dotCls;
+    dotsWrap.appendChild(dot);
+  }
+
+  const countEl = document.createElement('span');
+  countEl.className = 'cap-count';
+  countEl.textContent = `×${count}`;
+
+  frag.append(dotsWrap, countEl);
+  container.replaceChildren(frag);
+  container.setAttribute(
+    'aria-label',
+    `${count} ${count === 1 ? 'ficha capturada' : 'fichas capturadas'}`
+  );
+}
+
+function renderScoreboard(ctx, counts) {
+  if (!dom.scoreRowOpponent || !dom.scoreRowPlayer) return;
+
+  const matchCtx = getActiveMatchContext();
+  const playerSide = matchCtx.playerSide;
+  const oppSide = playerSide === WHITE ? BLACK : WHITE;
+  const aiLabel = AI_LEVELS[matchCtx.level]?.label || 'Intermedio';
+
+  const initCounts = countPieces(app.initialBoard);
+  const capturedByWhite = Math.max(0, initCounts.blackTotal - counts.blackTotal);
+  const capturedByBlack = Math.max(0, initCounts.whiteTotal - counts.whiteTotal);
+
+  const oppCapturedCount = oppSide === WHITE ? capturedByWhite : capturedByBlack;
+  const playerCapturedCount = playerSide === WHITE ? capturedByWhite : capturedByBlack;
+
+  const oppTotal = oppSide === WHITE ? counts.whiteTotal : counts.blackTotal;
+  const oppKings = oppSide === WHITE ? counts.wKings : counts.bKings;
+  const playerTotal = playerSide === WHITE ? counts.whiteTotal : counts.blackTotal;
+  const playerKings = playerSide === WHITE ? counts.wKings : counts.bKings;
+
+  const oppAdv = oppTotal - playerTotal;
+  const playerAdv = playerTotal - oppTotal;
+
+  const activeTurn = !app.gameStatus.over && !app.analysis.open ? ctx.state.turn : 0;
+  dom.scoreRowOpponent.classList.toggle('is-turn', activeTurn === oppSide);
+  dom.scoreRowPlayer.classList.toggle('is-turn', activeTurn === playerSide);
+
+  dom.oppSideDot.className = oppSide === WHITE ? 'piece-dot piece-dot-w' : 'piece-dot piece-dot-b';
+  dom.playerSideDot.className =
+    playerSide === WHITE ? 'piece-dot piece-dot-w' : 'piece-dot piece-dot-b';
+
+  dom.oppName.textContent = `IA · ${aiLabel}`;
+  dom.playerName.textContent = 'Tú';
+
+  dom.oppPieces.textContent = formatPiecesSummary(oppTotal, oppKings);
+  dom.playerPieces.textContent = formatPiecesSummary(playerTotal, playerKings);
+
+  renderCapturedStrip(dom.oppCaptured, oppCapturedCount, playerSide);
+  renderCapturedStrip(dom.playerCaptured, playerCapturedCount, oppSide);
+
+  if (oppAdv > 0) {
+    dom.oppAdv.textContent = `+${oppAdv}`;
+    dom.oppAdv.classList.remove('hidden');
+  } else {
+    dom.oppAdv.textContent = '';
+    dom.oppAdv.classList.add('hidden');
+  }
+
+  if (playerAdv > 0) {
+    dom.playerAdv.textContent = `+${playerAdv}`;
+    dom.playerAdv.classList.remove('hidden');
+  } else {
+    dom.playerAdv.textContent = '';
+    dom.playerAdv.classList.add('hidden');
+  }
+}
+
 function renderStatus() {
   const ctx = getDisplayedBoardContext();
   const counts = countPieces(ctx.state.board);
   dom.countWhite.textContent = String(counts.whiteTotal);
   dom.countBlack.textContent = String(counts.blackTotal);
+  renderScoreboard(ctx, counts);
 
   if (app.analysis.open) {
     dom.turnBadge.textContent = 'Análisis';
@@ -1284,26 +1348,42 @@ function renderControls() {
   dom.btnAnalyze.disabled = app.analysis.running;
 }
 
-// --- Notación compacta en curso sobre el faldón inferior de nogal ---
-function appendNotationToken(frag, text, cls) {
-  const span = document.createElement('span');
-  span.className = cls;
-  span.textContent = text;
-  frag.appendChild(span);
+// --- Panel limpio de historial/notación de jugadas en curso ---
+function createMovePairElement(moveNum, whiteText, whiteLatest, blackText, blackLatest) {
+  const row = document.createElement('div');
+  row.className = 'move-pair';
+
+  const numEl = document.createElement('span');
+  numEl.className = 'move-num';
+  numEl.textContent = `${moveNum}.`;
+
+  const wEl = document.createElement('span');
+  wEl.className = `move-ply${whiteLatest ? ' move-ply-latest' : ''}`;
+  wEl.textContent = whiteText;
+
+  const bEl = document.createElement('span');
+  bEl.className = `move-ply${blackLatest ? ' move-ply-latest' : ''}`;
+  bEl.textContent = blackText;
+
+  row.append(numEl, wEl, bEl);
+  return row;
 }
 
 function renderLiveMoveNotation() {
-  if (!dom.liveMovesLine) return;
+  if (!dom.liveMovesList) return;
   const moves = app.state.moveHistory;
   const frag = document.createDocumentFragment();
 
   if (moves.length === 0) {
-    appendNotationToken(
-      frag,
-      app.initialTurn === BLACK ? 'Salen las negras…' : 'Salen las blancas…',
-      'notation-empty'
-    );
-    dom.liveMovesLine.replaceChildren(frag);
+    if (dom.liveMovesMeta) {
+      dom.liveMovesMeta.textContent = 'Inicio';
+    }
+    const empty = document.createElement('div');
+    empty.className = 'moves-empty';
+    empty.textContent =
+      app.initialTurn === BLACK ? 'Salen las negras…' : 'Salen las blancas…';
+    frag.appendChild(empty);
+    dom.liveMovesList.replaceChildren(frag);
     app.lastRenderedMoveCount = 0;
     return;
   }
@@ -1317,56 +1397,44 @@ function renderLiveMoveNotation() {
   let idx = 0;
 
   if (app.initialTurn === BLACK) {
-    appendNotationToken(frag, `${moveNum}.`, 'notation-num');
-    frag.appendChild(document.createTextNode(' '));
-    appendNotationToken(frag, '…', 'notation-ply');
-    frag.appendChild(document.createTextNode(' '));
-    appendNotationToken(
-      frag,
-      moves[0].notation,
-      `notation-ply notation-pair-gap${highlightIdx === 0 ? ' notation-latest' : ''}`
+    frag.appendChild(
+      createMovePairElement(moveNum, '…', false, moves[0].notation, highlightIdx === 0)
     );
     idx = 1;
     moveNum = 2;
   }
 
   while (idx < moves.length) {
-    if (frag.childNodes.length > 0) {
-      frag.appendChild(document.createTextNode(' '));
-    }
-    appendNotationToken(frag, `${moveNum}.`, 'notation-num');
-    frag.appendChild(document.createTextNode(' '));
     const whiteMove = moves[idx];
     const blackMove = moves[idx + 1] || null;
-
-    appendNotationToken(
-      frag,
-      whiteMove.notation,
-      `notation-ply${highlightIdx === idx ? ' notation-latest' : ''}`
+    frag.appendChild(
+      createMovePairElement(
+        moveNum,
+        whiteMove.notation,
+        highlightIdx === idx,
+        blackMove ? blackMove.notation : '',
+        Boolean(blackMove && highlightIdx === idx + 1)
+      )
     );
-
-    if (blackMove) {
-      frag.appendChild(document.createTextNode(' '));
-      appendNotationToken(
-        frag,
-        blackMove.notation,
-        `notation-ply notation-pair-gap${highlightIdx === idx + 1 ? ' notation-latest' : ''}`
-      );
-    }
-
     idx += 2;
     moveNum += 1;
   }
 
-  dom.liveMovesLine.replaceChildren(frag);
+  if (dom.liveMovesMeta) {
+    const fullMoves = moveNum - 1;
+    dom.liveMovesMeta.textContent =
+      fullMoves === 1 ? '1 jugada' : `${fullMoves} jugadas`;
+  }
+
+  dom.liveMovesList.replaceChildren(frag);
 
   if (app.analysis.open && app.analysis.report) {
-    const activeToken = dom.liveMovesLine.querySelector('.notation-latest');
+    const activeToken = dom.liveMovesList.querySelector('.move-ply-latest');
     if (activeToken) {
-      activeToken.scrollIntoView({ block: 'nearest', inline: 'center' });
+      activeToken.scrollIntoView({ block: 'nearest' });
     }
   } else if (moves.length !== app.lastRenderedMoveCount) {
-    dom.liveMovesLine.scrollLeft = dom.liveMovesLine.scrollWidth;
+    dom.liveMovesList.scrollTop = dom.liveMovesList.scrollHeight;
     app.lastRenderedMoveCount = moves.length;
   }
 }
@@ -2120,6 +2188,7 @@ function bindEvents() {
     app.settings.level = dom.selectLevel.value;
     saveSettings(app.settings);
     renderControls();
+    renderStatus();
   });
 
   dom.chkTournament.addEventListener('change', () => {
