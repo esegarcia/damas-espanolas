@@ -1,5 +1,5 @@
 // Service Worker offline-first para Damas Españolas PWA
-const CACHE_NAME = 'damas-espanolas-v7';
+const CACHE_NAME = 'damas-espanolas-v8';
 
 const PRECACHE_ASSETS = [
   './',
@@ -10,7 +10,6 @@ const PRECACHE_ASSETS = [
   './js/analysis.js',
   './js/ai-worker.js',
   './js/icons.js',
-  './js/textures.js',
   './js/pdn.js',
   './js/storage.js',
   './js/ui.js',
@@ -18,6 +17,19 @@ const PRECACHE_ASSETS = [
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './assets/themes/classic_light.png',
+  './assets/themes/classic_dark.png',
+  './assets/themes/classic_white.png',
+  './assets/themes/classic_white_king.png',
+  './assets/themes/classic_black.png',
+  './assets/themes/classic_black_king.png',
+  './assets/themes/slate_light.png',
+  './assets/themes/slate_dark.png',
+  './assets/themes/slate_white.png',
+  './assets/themes/slate_white_king.png',
+  './assets/themes/slate_black.png',
+  './assets/themes/slate_black_king.png',
+  './assets/themes/walnut_skirt.png',
 ];
 
 self.addEventListener('install', (event) => {

@@ -1,83 +1,18 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="nogal">
+<html lang="es" data-theme="classic">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" id="meta-theme-color" content="#3b1f0e">
+  <meta name="theme-color" id="meta-theme-color" content="#1a1a1a">
   <meta name="description" content="Damas Españolas PWA offline-first con reglas oficiales de Govert Westerveld (Tomo I / FEDA), motor de IA, exportación .pdn y análisis post-partida.">
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; worker-src 'self'; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self';">
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self';">
   <title>Damas Españolas</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
-  <!-- Degradados vectoriales compartidos (reactivos a data-theme vía CSS, cero estilos inline) -->
-  <svg id="theme-svg-defs" class="svg-defs" width="0" height="0" focusable="false" aria-hidden="true">
-    <defs>
-      <radialGradient id="grad-piece-shadow" cx="50%" cy="50%" r="50%">
-        <stop offset="52%" class="stop-shadow-core"></stop>
-        <stop offset="82%" class="stop-shadow-mid"></stop>
-        <stop offset="100%" class="stop-shadow-edge"></stop>
-      </radialGradient>
-
-      <linearGradient id="grad-pw-rim" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" class="stop-pw-rim-dark"></stop>
-        <stop offset="28%" class="stop-pw-rim-light"></stop>
-        <stop offset="62%" class="stop-pw-rim-mid"></stop>
-        <stop offset="100%" class="stop-pw-rim-dark"></stop>
-      </linearGradient>
-
-      <linearGradient id="grad-pb-rim" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" class="stop-pb-rim-dark"></stop>
-        <stop offset="28%" class="stop-pb-rim-light"></stop>
-        <stop offset="65%" class="stop-pb-rim-mid"></stop>
-        <stop offset="100%" class="stop-pb-rim-dark"></stop>
-      </linearGradient>
-
-      <radialGradient id="grad-pw-face" cx="36%" cy="30%" r="68%">
-        <stop offset="0%" class="stop-pw-face-hi"></stop>
-        <stop offset="58%" class="stop-pw-face-mid"></stop>
-        <stop offset="100%" class="stop-pw-face-lo"></stop>
-      </radialGradient>
-
-      <radialGradient id="grad-pb-face" cx="36%" cy="28%" r="68%">
-        <stop offset="0%" class="stop-pb-face-hi"></stop>
-        <stop offset="52%" class="stop-pb-face-mid"></stop>
-        <stop offset="100%" class="stop-pb-face-lo"></stop>
-      </radialGradient>
-
-      <radialGradient id="grad-pw-well" cx="55%" cy="58%" r="65%">
-        <stop offset="0%" class="stop-pw-well-hi"></stop>
-        <stop offset="100%" class="stop-pw-well-lo"></stop>
-      </radialGradient>
-
-      <radialGradient id="grad-pb-well" cx="55%" cy="58%" r="65%">
-        <stop offset="0%" class="stop-pb-well-hi"></stop>
-        <stop offset="100%" class="stop-pb-well-lo"></stop>
-      </radialGradient>
-
-      <linearGradient id="grad-crown" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" class="stop-crown-hi"></stop>
-        <stop offset="52%" class="stop-crown-mid"></stop>
-        <stop offset="100%" class="stop-crown-lo"></stop>
-      </linearGradient>
-
-      <linearGradient id="grad-eval-w" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" class="stop-eval-w-hi"></stop>
-        <stop offset="55%" class="stop-eval-w-mid"></stop>
-        <stop offset="100%" class="stop-eval-w-lo"></stop>
-      </linearGradient>
-
-      <linearGradient id="grad-eval-b" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" class="stop-eval-b-hi"></stop>
-        <stop offset="55%" class="stop-eval-b-mid"></stop>
-        <stop offset="100%" class="stop-eval-b-lo"></stop>
-      </linearGradient>
-    </defs>
-  </svg>
-
   <div class="app-shell">
     <!-- Marca clásica (visible en escritorio; oculta en móvil/vertical) -->
     <header class="app-brand">
@@ -89,9 +24,9 @@
 
     <!-- Modales y selector de tema (arriba-derecha en escritorio; Fila 2 inferior en móvil/vertical) -->
     <nav class="modal-nav" aria-label="Menú principal y tema visual">
-      <button type="button" id="btn-theme" class="btn btn-classic btn-theme" aria-label="Cambiar tema visual. Actual: Nogal y Baquelita" title="Cambiar tema visual (Nogal · Olivo · Mármol)">
+      <button type="button" id="btn-theme" class="btn btn-classic btn-theme" aria-label="Cambiar tema visual. Actual: Madera Clásica" title="Cambiar tema visual (Madera Clásica · Pizarra y Blanco)">
         <span class="icon-slot" data-icon="theme" aria-hidden="true"></span>
-        <span class="theme-btn-text"><span class="label-desktop">Tema: </span><span id="theme-label">Nogal</span></span>
+        <span class="theme-btn-text"><span class="label-desktop">Tema: </span><span id="theme-label">Madera</span></span>
       </button>
       <button type="button" id="btn-practice" class="btn btn-classic">
         <span class="icon-slot" data-icon="practice" aria-hidden="true"></span>
@@ -150,20 +85,8 @@
         <span id="ai-telemetry" class="ai-telemetry"></span>
       </div>
 
-      <div class="toolbar-group toolbar-eval" aria-label="Barra de evaluación">
+      <div class="toolbar-group toolbar-eval" aria-label="Puntuación de evaluación">
         <span id="eval-label" class="eval-label eval-even">0.0</span>
-        <span class="eval-frame">
-          <svg id="eval-svg" class="eval-svg" viewBox="0 0 120 16" preserveAspectRatio="none" role="img" aria-label="Evaluación de la posición">
-            <rect x="0" y="0" width="120" height="16" class="eval-black-fill"></rect>
-            <rect id="eval-white-rect" x="0" y="0" width="60" height="16" class="eval-white-fill"></rect>
-            <line id="eval-split-line" x1="60" y1="0" x2="60" y2="16" class="eval-split-line"></line>
-            <rect x="0.5" y="0.5" width="119" height="15" class="eval-inner-gloss"></rect>
-            <line x1="60" y1="0" x2="60" y2="16" class="eval-midline-casing"></line>
-            <line x1="60" y1="0" x2="60" y2="16" class="eval-midline"></line>
-            <polygon points="57.5,0 62.5,0 60,3.2" class="eval-mid-notch"></polygon>
-            <polygon points="57.5,16 62.5,16 60,12.8" class="eval-mid-notch"></polygon>
-          </svg>
-        </span>
       </div>
     </section>
 
@@ -180,31 +103,23 @@
       </div>
     </div>
 
-    <!-- Área central protagonista: Planilla en vivo + Tablero 8x8 + Panel de análisis post-partida -->
+    <!-- Área central protagonista: Tablero 8x8 a sangre con barra eval de 4 px + Panel de análisis post-partida -->
     <main id="workspace-main" class="workspace-main">
-      <!-- Planilla de jugadas en vivo (hueco superior en móvil/vertical; lateral en escritorio) -->
-      <section id="live-moves-panel" class="live-moves-panel" aria-label="Planilla de jugadas en vivo">
-        <div class="live-moves-header">
-          <div class="live-moves-title-wrap">
-            <span class="icon-slot" data-icon="list" aria-hidden="true"></span>
-            <h2 class="live-moves-title">Planilla</h2>
-            <span id="live-moves-count" class="live-moves-count"></span>
-          </div>
-          <button type="button" id="btn-toggle-moves" class="btn btn-classic btn-xs live-moves-toggle" aria-expanded="true" aria-controls="live-moves-list">
-            <span id="live-moves-toggle-icon" class="icon-slot" data-icon="chevron-up" aria-hidden="true"></span>
-            <span id="live-moves-toggle-label">Ocultar</span>
-          </button>
-        </div>
-        <div id="live-moves-body" class="live-moves-body">
-          <div id="live-moves-list" class="live-moves-list" role="log" aria-live="off" aria-label="Jugadas realizadas"></div>
-        </div>
-      </section>
-
       <div class="board-slot">
-        <div class="board-frame">
-          <div class="board-surface">
-            <div id="board" class="board" role="grid" aria-label="Tablero de Damas Españolas 8 por 8"></div>
-            <svg id="board-overlay" class="board-overlay" viewBox="0 0 800 800" aria-hidden="true"></svg>
+        <div class="board-stage">
+          <div class="eval-bar-strip" aria-label="Barra de evaluación">
+            <svg id="eval-svg" class="eval-svg" viewBox="0 0 120 4" preserveAspectRatio="none" role="img" aria-label="Evaluación de la posición">
+              <rect x="0" y="0" width="120" height="4" class="eval-black-fill"></rect>
+              <rect id="eval-white-rect" x="0" y="0" width="60" height="4" class="eval-white-fill"></rect>
+              <line id="eval-split-line" x1="60" y1="0" x2="60" y2="4" class="eval-split-line"></line>
+              <line x1="60" y1="0" x2="60" y2="4" class="eval-midline"></line>
+            </svg>
+          </div>
+          <div class="board-frame">
+            <div class="board-surface">
+              <div id="board" class="board" role="grid" aria-label="Tablero de Damas Españolas 8 por 8"></div>
+              <svg id="board-overlay" class="board-overlay" viewBox="0 0 800 800" aria-hidden="true"></svg>
+            </div>
           </div>
         </div>
       </div>
@@ -311,6 +226,11 @@
         <span class="label-mobile">Analizar</span>
       </button>
     </footer>
+
+    <!-- Faldón inferior de nogal con la línea compacta de notación en curso -->
+    <section id="notation-skirt" class="notation-skirt" aria-label="Notación de jugadas en curso">
+      <div id="live-moves-line" class="live-moves-line" role="log" aria-live="off" aria-label="Jugadas realizadas"></div>
+    </section>
   </div>
 
   <!-- Modal: Reglas oficiales (sin sección Historia) -->

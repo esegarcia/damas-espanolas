@@ -1,5 +1,4 @@
-// Generación 100 % vectorial SVG inline vía document.createElementNS (cero innerHTML, cero archivos binarios)
-// Fichas torneadas 3D con canto lateral, sombra proyectada, doble surco, brillo especular y corona heráldica.
+// Iconos SVG minimalistas de alto contraste y constructor de fichas PNG vía DOM seguro (cero innerHTML).
 
 import { WHITE, isWhitePiece, isKing, sqToVisual } from './rules.js';
 
@@ -13,7 +12,7 @@ export function createSvgElement(tag, attrs = {}) {
   return el;
 }
 
-// Icono de marca 24x24: tablero con marco y ficha coronada adaptable al tema activo vía CSS
+// Icono de marca 24x24 adaptable al tema activo vía CSS
 export function createBrandSvg() {
   const svg = createSvgElement('svg', {
     viewBox: '0 0 24 24',
@@ -22,26 +21,23 @@ export function createBrandSvg() {
     height: '22',
     'aria-hidden': 'true',
   });
-  svg.appendChild(createSvgElement('rect', { x: 1, y: 1.8, width: 22, height: 22, rx: 1.5, class: 'brand-frame-shadow' }));
-  svg.appendChild(createSvgElement('rect', { x: 1, y: 1, width: 22, height: 22, rx: 1.5, class: 'brand-frame' }));
-  svg.appendChild(createSvgElement('rect', { x: 2.5, y: 2.5, width: 19, height: 19, fill: 'none', class: 'brand-fillet' }));
+  svg.appendChild(createSvgElement('rect', { x: 1.5, y: 1.5, width: 21, height: 21, rx: 2, class: 'brand-frame' }));
   svg.appendChild(createSvgElement('rect', { x: 3.5, y: 3.5, width: 8.5, height: 8.5, class: 'brand-sq-dark' }));
   svg.appendChild(createSvgElement('rect', { x: 12, y: 3.5, width: 8.5, height: 8.5, class: 'brand-sq-light' }));
   svg.appendChild(createSvgElement('rect', { x: 3.5, y: 12, width: 8.5, height: 8.5, class: 'brand-sq-light' }));
   svg.appendChild(createSvgElement('rect', { x: 12, y: 12, width: 8.5, height: 8.5, class: 'brand-sq-dark' }));
-  svg.appendChild(createSvgElement('circle', { cx: 12, cy: 12.7, r: 6.3, class: 'brand-piece-rim' }));
-  svg.appendChild(createSvgElement('circle', { cx: 12, cy: 11.7, r: 6.3, class: 'brand-piece' }));
-  svg.appendChild(createSvgElement('circle', { cx: 12, cy: 11.7, r: 4.3, fill: 'none', class: 'brand-piece-ring' }));
+  svg.appendChild(createSvgElement('circle', { cx: 12, cy: 12, r: 6.2, class: 'brand-piece' }));
+  svg.appendChild(createSvgElement('circle', { cx: 12, cy: 12, r: 4.1, fill: 'none', class: 'brand-piece-ring' }));
   svg.appendChild(
     createSvgElement('path', {
-      d: 'M8.7 14.1 L9.5 9.9 L11.1 11.7 L12 9.1 L12.9 11.7 L14.5 9.9 L15.3 14.1 Z',
+      d: 'M8.8 14.3 L9.6 10.1 L11.1 11.8 L12 9.4 L12.9 11.8 L14.4 10.1 L15.2 14.3 Z',
       class: 'brand-crown',
     })
   );
   return svg;
 }
 
-// Iconos geométricos nítidos 16x16 para botones táctiles
+// Iconos geométricos nítidos 16x16 en blanco limpio (currentColor) para barras negro carbón
 const ICON_PATHS = Object.freeze({
   theme: [
     { tag: 'rect', attrs: { x: 1.8, y: 1.8, width: 12.4, height: 12.4, rx: 1.8, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4 } },
@@ -49,12 +45,12 @@ const ICON_PATHS = Object.freeze({
     { tag: 'rect', attrs: { x: 8, y: 3.4, width: 4.6, height: 4.6, class: 'theme-icon-sq-light' } },
     { tag: 'rect', attrs: { x: 3.4, y: 8, width: 4.6, height: 4.6, class: 'theme-icon-sq-light' } },
     { tag: 'rect', attrs: { x: 8, y: 8, width: 4.6, height: 4.6, class: 'theme-icon-sq-dark' } },
-    { tag: 'circle', attrs: { cx: 8, cy: 8, r: 2.5, class: 'theme-icon-dot' } },
+    { tag: 'circle', attrs: { cx: 8, cy: 8, r: 2.3, class: 'theme-icon-dot' } },
   ],
   practice: [
     { tag: 'rect', attrs: { x: 2, y: 2, width: 12, height: 12, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5 } },
-    { tag: 'rect', attrs: { x: 2, y: 2, width: 6, height: 6, fill: 'currentColor', opacity: 0.35 } },
-    { tag: 'rect', attrs: { x: 8, y: 8, width: 6, height: 6, fill: 'currentColor', opacity: 0.35 } },
+    { tag: 'rect', attrs: { x: 2, y: 2, width: 6, height: 6, fill: 'currentColor', opacity: 0.32 } },
+    { tag: 'rect', attrs: { x: 8, y: 8, width: 6, height: 6, fill: 'currentColor', opacity: 0.32 } },
     { tag: 'circle', attrs: { cx: 5, cy: 5, r: 1.7, fill: 'currentColor' } },
     { tag: 'circle', attrs: { cx: 11, cy: 11, r: 1.7, fill: 'currentColor' } },
   ],
@@ -109,14 +105,6 @@ const ICON_PATHS = Object.freeze({
     { tag: 'polygon', attrs: { points: '3,3.5 10,8 3,12.5', fill: 'currentColor' } },
     { tag: 'rect', attrs: { x: 11.5, y: 3.5, width: 2, height: 9, fill: 'currentColor' } },
   ],
-  list: [
-    { tag: 'rect', attrs: { x: 2, y: 3, width: 2.2, height: 2.2, fill: 'currentColor' } },
-    { tag: 'line', attrs: { x1: 6, y1: 4.1, x2: 14, y2: 4.1, stroke: 'currentColor', 'stroke-width': 1.6 } },
-    { tag: 'rect', attrs: { x: 2, y: 6.9, width: 2.2, height: 2.2, fill: 'currentColor' } },
-    { tag: 'line', attrs: { x1: 6, y1: 8, x2: 14, y2: 8, stroke: 'currentColor', 'stroke-width': 1.6 } },
-    { tag: 'rect', attrs: { x: 2, y: 10.8, width: 2.2, height: 2.2, fill: 'currentColor' } },
-    { tag: 'line', attrs: { x1: 6, y1: 11.9, x2: 14, y2: 11.9, stroke: 'currentColor', 'stroke-width': 1.6 } },
-  ],
   'chevron-down': [
     { tag: 'polygon', attrs: { points: '3.5,5.5 12.5,5.5 8,11', fill: 'currentColor' } },
   ],
@@ -140,154 +128,20 @@ export function createIconSvg(name) {
   return svg;
 }
 
-// Construye una ficha vectorial 3D torneada reactiva al tema activo (canto lateral, sombra, doble surco, brillo y corona)
-export function buildPieceSvg(piece) {
+// Construye una ficha ligera cuyo PNG se resuelve por CSS según [data-theme] (sin reconstruir nodos al cambiar tema)
+export function buildPieceElement(piece) {
   const white = isWhitePiece(piece);
   const king = isKing(piece);
-  const svg = createSvgElement('svg', {
-    viewBox: '0 0 100 100',
-    class: `piece-svg ${white ? 'piece-white' : 'piece-black'}${king ? ' piece-king' : ''}`,
-    'aria-hidden': 'true',
-  });
-
-  // 1. Sombra proyectada realista sobre la casilla + oclusión de contacto
-  svg.appendChild(
-    createSvgElement('ellipse', {
-      cx: 52.5,
-      cy: 61,
-      rx: 41.5,
-      ry: 35.5,
-      class: 'piece-shadow',
-    })
-  );
-  svg.appendChild(
-    createSvgElement('ellipse', {
-      cx: 50,
-      cy: 56.8,
-      rx: 39.8,
-      ry: 36.2,
-      class: 'piece-ao',
-    })
-  );
-
-  // 2. Canto lateral 3D cilíndrico para grosor físico
-  svg.appendChild(
-    createSvgElement('circle', {
-      cx: 50,
-      cy: 54.5,
-      r: 39.2,
-      class: 'piece-rim',
-    })
-  );
-
-  // 3. Cara superior principal torneada con iluminación radial
-  svg.appendChild(
-    createSvgElement('circle', {
-      cx: 50,
-      cy: 46,
-      r: 39.2,
-      class: 'piece-face',
-    })
-  );
-
-  // 4. Doble surco torneado (anillo exterior e interior con labio de sombra y luz)
-  svg.appendChild(
-    createSvgElement('circle', {
-      cx: 50,
-      cy: 46,
-      r: 32.2,
-      fill: 'none',
-      class: 'piece-groove-dark',
-    })
-  );
-  svg.appendChild(
-    createSvgElement('circle', {
-      cx: 50,
-      cy: 46.6,
-      r: 30.6,
-      fill: 'none',
-      class: 'piece-groove-light',
-    })
-  );
-  svg.appendChild(
-    createSvgElement('circle', {
-      cx: 50,
-      cy: 46,
-      r: 23.4,
-      fill: 'none',
-      class: 'piece-groove-dark-inner',
-    })
-  );
-  svg.appendChild(
-    createSvgElement('circle', {
-      cx: 50,
-      cy: 46.5,
-      r: 21.9,
-      fill: 'none',
-      class: 'piece-groove-light-inner',
-    })
-  );
-
-  // 5. Medallón central torneado
-  svg.appendChild(
-    createSvgElement('circle', {
-      cx: 50,
-      cy: 46,
-      r: 15.2,
-      class: 'piece-well',
-    })
-  );
-
-  // 6. Brillo especular curvo en arco superior izquierdo
-  svg.appendChild(
-    createSvgElement('path', {
-      d: 'M 20 35 A 33.5 33.5 0 0 1 73 25',
-      fill: 'none',
-      class: 'piece-spec-outer',
-    })
-  );
-  svg.appendChild(
-    createSvgElement('path', {
-      d: 'M 28.5 38.5 A 24.5 24.5 0 0 1 65.5 30',
-      fill: 'none',
-      class: 'piece-spec-inner',
-    })
-  );
-
-  // 7. Corona heráldica metálica con contorno oscuro para Dama voladora
-  if (king) {
-    svg.appendChild(
-      createSvgElement('path', {
-        d: 'M27.5 60.5 L31.5 35 L43 46.5 L50.5 29.5 L58 46.5 L69.5 35 L73.5 60.5 Z',
-        class: 'piece-crown-shadow',
-      })
-    );
-    svg.appendChild(
-      createSvgElement('path', {
-        d: 'M27 58.5 L31 33 L42.5 44.5 L50 27.5 L57.5 44.5 L69 33 L73 58.5 Z',
-        class: 'piece-crown-body',
-      })
-    );
-    svg.appendChild(
-      createSvgElement('rect', {
-        x: 27,
-        y: 60,
-        width: 46,
-        height: 6.2,
-        rx: 1.5,
-        class: 'piece-crown-band',
-      })
-    );
-    svg.appendChild(createSvgElement('circle', { cx: 31, cy: 31, r: 3.1, class: 'piece-crown-gem' }));
-    svg.appendChild(createSvgElement('circle', { cx: 50, cy: 25.5, r: 3.6, class: 'piece-crown-gem' }));
-    svg.appendChild(createSvgElement('circle', { cx: 69, cy: 31, r: 3.1, class: 'piece-crown-gem' }));
-    svg.appendChild(createSvgElement('circle', { cx: 37.5, cy: 63.1, r: 1.35, class: 'piece-crown-stud' }));
-    svg.appendChild(createSvgElement('circle', { cx: 50, cy: 63.1, r: 1.5, class: 'piece-crown-stud' }));
-    svg.appendChild(createSvgElement('circle', { cx: 62.5, cy: 63.1, r: 1.35, class: 'piece-crown-stud' }));
-  }
-
-  return svg;
+  const el = document.createElement('span');
+  const variant = white
+    ? (king ? 'piece-w-king' : 'piece-w-pawn')
+    : (king ? 'piece-b-king' : 'piece-b-pawn');
+  el.className = `piece-sprite ${variant}`;
+  el.setAttribute('aria-hidden', 'true');
+  return el;
 }
+
+export const buildPieceSvg = buildPieceElement;
 
 // Dibuja una flecha vectorial tematizada sobre el tablero (viewBox 0 0 800 800) para variantes de análisis
 export function renderOverlayArrow(overlaySvg, path, perspective = WHITE, variant = 'recommended') {
@@ -340,7 +194,7 @@ export function renderOverlayArrow(overlaySvg, path, perspective = WHITE, varian
     .map((p) => `${p.x},${p.y}`)
     .join(' ');
 
-  // Contorno luminoso fino para contraste nítido sobre todos los tableros
+  // Contorno luminoso fino para contraste nítido sobre ambos temas
   overlaySvg.appendChild(
     createSvgElement('polyline', {
       points: polyCoords,

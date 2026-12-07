@@ -47,7 +47,7 @@ import {
   clearGameHistory,
 } from './storage.js';
 import {
-  buildPieceSvg,
+  buildPieceElement,
   renderOverlayArrow,
   hydrateButtonIcons,
   createIconSvg,
@@ -57,7 +57,6 @@ import {
   buildPdnFilename,
   downloadPdnFile,
 } from './pdn.js';
-import { applyThemeTextures } from './textures.js';
 
 // Diagramas clásicos de Govert Westerveld (Tomo I) y final reglamentario 3D vs 1D
 export const PRACTICE_PUZZLES = Object.freeze([
@@ -162,9 +161,8 @@ const LEVEL_OPTION_LABELS = Object.freeze({
 });
 
 const THEMES = Object.freeze([
-  { id: 'nogal', shortLabel: 'Nogal', fullLabel: 'Nogal y Baquelita', themeColor: '#3b1f0e' },
-  { id: 'olivo', shortLabel: 'Olivo', fullLabel: 'Olivo y Pizarra', themeColor: '#27382b' },
-  { id: 'marmol', shortLabel: 'Mármol', fullLabel: 'Mármol y Caoba', themeColor: '#4a191c' },
+  { id: 'classic', shortLabel: 'Madera', fullLabel: 'Madera Clásica', themeColor: '#1a1a1a' },
+  { id: 'slate', shortLabel: 'Pizarra', fullLabel: 'Pizarra y Blanco', themeColor: '#1a1a1a' },
 ]);
 
 // Referencias DOM
@@ -172,14 +170,8 @@ const dom = {
   workspaceMain: document.getElementById('workspace-main'),
   board: document.getElementById('board'),
   boardOverlay: document.getElementById('board-overlay'),
-  // Planilla de jugadas en vivo
-  liveMovesPanel: document.getElementById('live-moves-panel'),
-  liveMovesBody: document.getElementById('live-moves-body'),
-  liveMovesList: document.getElementById('live-moves-list'),
-  liveMovesCount: document.getElementById('live-moves-count'),
-  btnToggleMoves: document.getElementById('btn-toggle-moves'),
-  liveMovesToggleIcon: document.getElementById('live-moves-toggle-icon'),
-  liveMovesToggleLabel: document.getElementById('live-moves-toggle-label'),
+  // Notación en curso en el faldón inferior
+  liveMovesLine: document.getElementById('live-moves-line'),
   turnBadge: document.getElementById('turn-badge'),
   statusText: document.getElementById('status-text'),
   aiTelemetry: document.getElementById('ai-telemetry'),
@@ -576,12 +568,11 @@ function triggerAiMoveIfNeeded() {
   });
 }
 
-// --- Gestión de temas visuales integrales ---
+// --- Gestión de temas visuales (Madera Clásica / Pizarra y Blanco) ---
 function applyTheme(themeId, persist = false) {
   const meta = THEMES.find((t) => t.id === themeId) || THEMES[0];
   app.settings.theme = meta.id;
   document.documentElement.dataset.theme = meta.id;
-  applyThemeTextures(meta.id);
 
   if (dom.themeLabel) {
     dom.themeLabel.textContent = meta.shortLabel;
@@ -860,7 +851,7 @@ const boardDom = {
   lastToSq: 0,
   selectedSq: 0,
   mandatorySqs: new Set(),
-  targetDots: new Map(),
+  targetSqs: new Map(),
   pendingCapturedSqs: new Set(),
   hintSqs: new Set(),
   arrowKey: '',
@@ -913,8 +904,6 @@ function ensureBoardGrid() {
         ariaSq: 0,
         pieceEl: null,
         pieceCode: EMPTY,
-        dotEl: null,
-        dotKind: '',
       });
       fragment.appendChild(cell);
     }
@@ -942,15 +931,13 @@ function clearBoardTransientVisuals() {
   }
   boardDom.mandatorySqs.clear();
 
-  for (const sq of boardDom.targetDots.keys()) {
+  for (const sq of boardDom.targetSqs.keys()) {
     const slot = boardDom.bySq[sq];
-    if (slot && slot.dotEl) {
-      slot.dotEl.remove();
-      slot.dotEl = null;
-      slot.dotKind = '';
+    if (slot) {
+      slot.cell.classList.remove('cell-target', 'cell-target-step');
     }
   }
-  boardDom.targetDots.clear();
+  boardDom.targetSqs.clear();
 
   for (const sq of boardDom.pendingCapturedSqs) {
     boardDom.bySq[sq]?.pieceEl?.classList.remove('piece-captured-pending');
@@ -1003,12 +990,12 @@ function syncBoardPieces(displayState, interactive) {
         slot.pieceEl = null;
       }
       if (piece !== EMPTY) {
-        const pieceSvg = buildPieceSvg(piece);
+        const pieceEl = buildPieceElement(piece);
         if (boardDom.pendingCapturedSqs.has(sq)) {
-          pieceSvg.classList.add('piece-captured-pending');
+          pieceEl.classList.add('piece-captured-pending');
         }
-        slot.cell.insertBefore(pieceSvg, slot.dotEl || null);
-        slot.pieceEl = pieceSvg;
+        slot.cell.appendChild(pieceEl);
+        slot.pieceEl = pieceEl;
       } else {
         boardDom.pendingCapturedSqs.delete(sq);
       }
@@ -1082,14 +1069,13 @@ function updateBoardSelection(ctx = getDisplayedBoardContext()) {
         finalTargets.add(m.to);
       }
 
-      const isCaptureMove = candidates[0].isCapture;
       for (const sq of stepTargets) {
         if (!finalTargets.has(sq)) {
-          nextTargets.set(sq, 'target-dot target-dot-step');
+          nextTargets.set(sq, 'step');
         }
       }
       for (const sq of finalTargets) {
-        nextTargets.set(sq, isCaptureMove ? 'target-dot target-dot-capture' : 'target-dot');
+        nextTargets.set(sq, 'final');
       }
 
       if (app.stepPrefix.length > 1) {
@@ -1125,34 +1111,22 @@ function updateBoardSelection(ctx = getDisplayedBoardContext()) {
   }
   boardDom.mandatorySqs = nextMandatory;
 
-  // 3. Puntos de casillas válidas de destino
-  for (const sq of boardDom.targetDots.keys()) {
+  // 3. Casillas válidas de destino en verde sólido #00d400 (sin crear ni destruir nodos)
+  for (const sq of boardDom.targetSqs.keys()) {
     if (!nextTargets.has(sq)) {
-      const slot = boardDom.bySq[sq];
-      if (slot && slot.dotEl) {
-        slot.dotEl.remove();
-        slot.dotEl = null;
-        slot.dotKind = '';
-      }
+      boardDom.bySq[sq]?.cell.classList.remove('cell-target', 'cell-target-step');
     }
   }
-  for (const [sq, dotClass] of nextTargets.entries()) {
+  for (const [sq, kind] of nextTargets.entries()) {
     const slot = boardDom.bySq[sq];
     if (!slot) continue;
-    if (slot.dotEl) {
-      if (slot.dotKind !== dotClass) {
-        slot.dotEl.className = dotClass;
-        slot.dotKind = dotClass;
-      }
-    } else {
-      const dot = document.createElement('span');
-      dot.className = dotClass;
-      slot.cell.appendChild(dot);
-      slot.dotEl = dot;
-      slot.dotKind = dotClass;
+    const prevKind = boardDom.targetSqs.get(sq);
+    if (prevKind !== kind) {
+      slot.cell.classList.add('cell-target');
+      slot.cell.classList.toggle('cell-target-step', kind === 'step');
     }
   }
-  boardDom.targetDots = nextTargets;
+  boardDom.targetSqs = nextTargets;
 
   // 4. Piezas pendientes de retirar en captura múltiple paso a paso
   for (const sq of boardDom.pendingCapturedSqs) {
@@ -1310,99 +1284,91 @@ function renderControls() {
   dom.btnAnalyze.disabled = app.analysis.running;
 }
 
-// --- Planilla de jugadas en vivo (modo juego) ---
-function renderLiveMoveSheet() {
-  const hideForAnalysis = app.analysis.open;
-  dom.liveMovesPanel.classList.toggle('hidden', hideForAnalysis);
-  if (hideForAnalysis) {
-    dom.workspaceMain.classList.remove('moves-collapsed');
+// --- Notación compacta en curso sobre el faldón inferior de nogal ---
+function appendNotationToken(frag, text, cls) {
+  const span = document.createElement('span');
+  span.className = cls;
+  span.textContent = text;
+  frag.appendChild(span);
+}
+
+function renderLiveMoveNotation() {
+  if (!dom.liveMovesLine) return;
+  const moves = app.state.moveHistory;
+  const frag = document.createDocumentFragment();
+
+  if (moves.length === 0) {
+    appendNotationToken(
+      frag,
+      app.initialTurn === BLACK ? 'Salen las negras…' : 'Salen las blancas…',
+      'notation-empty'
+    );
+    dom.liveMovesLine.replaceChildren(frag);
+    app.lastRenderedMoveCount = 0;
     return;
   }
 
-  const moves = app.state.moveHistory;
-  const isExpanded = Boolean(app.settings.showMoveSheet);
+  const highlightIdx =
+    app.analysis.open && app.analysis.report
+      ? app.analysis.cursor - 1
+      : moves.length - 1;
 
-  dom.liveMovesPanel.classList.toggle('is-collapsed', !isExpanded);
-  dom.liveMovesBody.classList.toggle('hidden', !isExpanded);
-  dom.workspaceMain.classList.toggle('moves-collapsed', !isExpanded);
+  let moveNum = 1;
+  let idx = 0;
 
-  dom.liveMovesCount.textContent = moves.length > 0 ? `(${moves.length})` : '';
-  dom.btnToggleMoves.setAttribute('aria-expanded', String(isExpanded));
-  dom.liveMovesToggleLabel.textContent = isExpanded
-    ? 'Ocultar'
-    : (moves.length > 0 ? `Planilla (${moves.length})` : 'Planilla');
-  dom.liveMovesToggleIcon.replaceChildren(
-    createIconSvg(isExpanded ? 'chevron-up' : 'chevron-down')
-  );
-
-  if (!isExpanded) return;
-
-  const frag = document.createDocumentFragment();
-  if (moves.length === 0) {
-    const empty = document.createElement('div');
-    empty.className = 'live-moves-empty';
-    empty.textContent =
-      app.initialTurn === BLACK
-        ? 'Sin jugadas todavía — Salen las negras.'
-        : 'Sin jugadas todavía — Salen las blancas.';
-    frag.appendChild(empty);
-  } else {
-    let moveNum = 1;
-    let idx = 0;
-
-    if (app.initialTurn === BLACK) {
-      frag.appendChild(
-        createLiveMoveRow(moveNum, '…', moves[0].notation, false, moves.length === 1)
-      );
-      idx = 1;
-      moveNum = 2;
-    }
-
-    while (idx < moves.length) {
-      const whiteMove = moves[idx];
-      const blackMove = moves[idx + 1] || null;
-      const whiteIsLast = idx === moves.length - 1;
-      const blackIsLast = idx + 1 === moves.length - 1;
-      frag.appendChild(
-        createLiveMoveRow(
-          moveNum,
-          whiteMove.notation,
-          blackMove ? blackMove.notation : '',
-          whiteIsLast,
-          blackIsLast
-        )
-      );
-      idx += 2;
-      moveNum += 1;
-    }
+  if (app.initialTurn === BLACK) {
+    appendNotationToken(frag, `${moveNum}.`, 'notation-num');
+    frag.appendChild(document.createTextNode(' '));
+    appendNotationToken(frag, '…', 'notation-ply');
+    frag.appendChild(document.createTextNode(' '));
+    appendNotationToken(
+      frag,
+      moves[0].notation,
+      `notation-ply notation-pair-gap${highlightIdx === 0 ? ' notation-latest' : ''}`
+    );
+    idx = 1;
+    moveNum = 2;
   }
 
-  dom.liveMovesList.replaceChildren(frag);
+  while (idx < moves.length) {
+    if (frag.childNodes.length > 0) {
+      frag.appendChild(document.createTextNode(' '));
+    }
+    appendNotationToken(frag, `${moveNum}.`, 'notation-num');
+    frag.appendChild(document.createTextNode(' '));
+    const whiteMove = moves[idx];
+    const blackMove = moves[idx + 1] || null;
 
-  if (moves.length !== app.lastRenderedMoveCount) {
-    dom.liveMovesList.scrollTop = dom.liveMovesList.scrollHeight;
+    appendNotationToken(
+      frag,
+      whiteMove.notation,
+      `notation-ply${highlightIdx === idx ? ' notation-latest' : ''}`
+    );
+
+    if (blackMove) {
+      frag.appendChild(document.createTextNode(' '));
+      appendNotationToken(
+        frag,
+        blackMove.notation,
+        `notation-ply notation-pair-gap${highlightIdx === idx + 1 ? ' notation-latest' : ''}`
+      );
+    }
+
+    idx += 2;
+    moveNum += 1;
+  }
+
+  dom.liveMovesLine.replaceChildren(frag);
+
+  if (app.analysis.open && app.analysis.report) {
+    const activeToken = dom.liveMovesLine.querySelector('.notation-latest');
+    if (activeToken) {
+      activeToken.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }
+  } else if (moves.length !== app.lastRenderedMoveCount) {
+    dom.liveMovesLine.scrollLeft = dom.liveMovesLine.scrollWidth;
     app.lastRenderedMoveCount = moves.length;
   }
-}
-
-function createLiveMoveRow(moveNum, whiteNot, blackNot, whiteIsLast, blackIsLast) {
-  const row = document.createElement('div');
-  row.className = 'live-move-row';
-
-  const num = document.createElement('span');
-  num.className = 'live-move-num';
-  num.textContent = `${moveNum}.`;
-
-  const wCell = document.createElement('span');
-  wCell.className = `live-move-cell live-move-w${whiteIsLast ? ' live-move-latest' : ''}`;
-  wCell.textContent = whiteNot;
-
-  const bCell = document.createElement('span');
-  bCell.className = `live-move-cell live-move-b${blackIsLast ? ' live-move-latest' : ''}`;
-  bCell.textContent = blackNot;
-
-  row.append(num, wCell, bCell);
-  return row;
 }
 
 function renderAnalysisMetricsBar(report) {
@@ -2030,7 +1996,7 @@ function renderPracticeDialogList() {
 function renderAll() {
   renderControls();
   renderStatus();
-  renderLiveMoveSheet();
+  renderLiveMoveNotation();
   renderAnalysisPanel();
   renderBoard();
   if (!app.analysis.open || !app.analysis.report) {
@@ -2183,16 +2149,6 @@ function bindEvents() {
   dom.btnNewGame.addEventListener('click', () => startNewMatch(app.settings.playerSide));
   dom.btnDownloadPdn.addEventListener('click', handleDownloadPdn);
   dom.btnAnalyze.addEventListener('click', startPostGameAnalysis);
-
-  // Planilla de jugadas en vivo (ocultar / mostrar)
-  dom.btnToggleMoves.addEventListener('click', () => {
-    app.settings.showMoveSheet = !app.settings.showMoveSheet;
-    saveSettings(app.settings);
-    if (app.settings.showMoveSheet) {
-      app.lastRenderedMoveCount = -1;
-    }
-    renderLiveMoveSheet();
-  });
 
   // Análisis post-partida
   dom.btnAnalysisClose.addEventListener('click', () => {

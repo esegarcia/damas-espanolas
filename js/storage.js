@@ -26,7 +26,7 @@ const LEVEL_DEFAULT_ELO = Object.freeze({
   hard: 1650,
   expert: 2000,
 });
-export const VALID_THEMES = Object.freeze(['nogal', 'olivo', 'marmol']);
+export const VALID_THEMES = Object.freeze(['classic', 'slate']);
 const VALID_THEME_SET = new Set(VALID_THEMES);
 
 export const DEFAULT_SETTINGS = Object.freeze({
@@ -36,7 +36,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   showNumbers: true,
   showEvalBar: true,
   showMoveSheet: true,
-  theme: 'nogal',
+  theme: 'classic',
 });
 
 function createEmptyLevelStats() {
