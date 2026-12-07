@@ -1,5 +1,7 @@
 # Damas Españolas — PWA Offline
 
+Jugable en: https://esegarcia.github.io/damas-espanolas/
+
 `PWA 100 % Offline` · `HTML5 / CSS3 / Vanilla JS` · `Cero dependencias` · `CSP estricta` · `Vibecoding con Google Antigravity`
 
 Aplicación web progresiva (PWA) estática y 100 % offline para jugar a las **Damas Españolas** según el reglamento oficial (*Govert Westerveld — Tomo I / FEDA*), enfrentarte a un motor de IA local en cuatro niveles de dificultad, analizar tus partidas jugada a jugada y entrenar combinaciones y finales clásicos.
