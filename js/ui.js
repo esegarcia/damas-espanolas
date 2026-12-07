@@ -165,6 +165,10 @@ const THEMES = Object.freeze([
   { id: 'slate', shortLabel: 'Pizarra', fullLabel: 'Pizarra y Blanco', themeColor: '#1a1a1a' },
 ]);
 
+const AI_MIN_THINK_MS = 450;
+const MOVE_ANIM_DURATION_MS = 280;
+const MOVE_ANIM_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
 // Referencias DOM
 const dom = {
   workspaceMain: document.getElementById('workspace-main'),
@@ -288,6 +292,13 @@ const app = {
   gameStatus: { over: false, winner: 0, reason: null },
   outcomeRecorded: false,
   aiThinking: false,
+  aiTurnStartedAt: 0,
+  aiDelayTimer: 0,
+  isAnimating: false,
+  animationToken: 0,
+  activeAnimation: null,
+  animatingCell: null,
+  animatingPiece: null,
   evalScoreWhite: 0,
   worker: null,
   activeRequestId: 0,
@@ -435,12 +446,130 @@ function initWorker() {
 
 function cancelPendingWorker(resetWorker = false) {
   app.activeRequestId += 1;
+  if (app.aiDelayTimer) {
+    window.clearTimeout(app.aiDelayTimer);
+    app.aiDelayTimer = 0;
+  }
   const wasBusy = app.aiThinking || app.analysis.running;
   app.aiThinking = false;
   app.analysis.running = false;
   if (wasBusy && resetWorker) {
     initWorker();
   }
+}
+
+function cleanupAnimationDom() {
+  if (app.activeAnimation) {
+    try {
+      app.activeAnimation.cancel();
+    } catch {
+      // Ignorar si ya estaba cancelada
+    }
+    app.activeAnimation = null;
+  }
+  if (app.animatingPiece) {
+    if (typeof app.animatingPiece.getAnimations === 'function') {
+      for (const anim of app.animatingPiece.getAnimations()) {
+        try {
+          anim.cancel();
+        } catch {
+          // Ignorar
+        }
+      }
+    }
+    app.animatingPiece.classList.remove('piece-animating');
+    app.animatingPiece = null;
+  }
+  if (app.animatingCell) {
+    app.animatingCell.classList.remove('cell-animating');
+    app.animatingCell = null;
+  }
+}
+
+function cancelActiveAnimation() {
+  app.animationToken += 1;
+  cleanupAnimationDom();
+  app.isAnimating = false;
+}
+
+function prefersReducedMotion() {
+  return (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+async function animateMoveSequence(move) {
+  if (!move || !Array.isArray(move.path) || move.path.length < 2) return true;
+  if (!boardDom.initialized || prefersReducedMotion()) return true;
+
+  const fromSlot = boardDom.bySq[move.from];
+  const pieceEl = fromSlot?.pieceEl;
+  if (!fromSlot || !pieceEl || typeof pieceEl.animate !== 'function') return true;
+
+  const originRect = fromSlot.cell.getBoundingClientRect();
+  if (originRect.width <= 0 || originRect.height <= 0) return true;
+
+  const offsets = [];
+  for (let i = 0; i < move.path.length; i++) {
+    const slot = boardDom.bySq[move.path[i]];
+    if (!slot) return true;
+    const rect = slot.cell.getBoundingClientRect();
+    offsets.push({
+      x: rect.left - originRect.left,
+      y: rect.top - originRect.top,
+    });
+  }
+
+  const token = ++app.animationToken;
+  app.isAnimating = true;
+  app.animatingCell = fromSlot.cell;
+  app.animatingPiece = pieceEl;
+
+  updateBoardSelection();
+  fromSlot.cell.classList.add('cell-animating');
+  pieceEl.classList.add('piece-animating');
+
+  for (let i = 0; i < offsets.length - 1; i++) {
+    if (token !== app.animationToken) return false;
+    const start = offsets[i];
+    const end = offsets[i + 1];
+
+    const anim = pieceEl.animate(
+      [
+        { transform: `translate3d(${start.x}px, ${start.y}px, 0)` },
+        { transform: `translate3d(${end.x}px, ${end.y}px, 0)` },
+      ],
+      {
+        duration: MOVE_ANIM_DURATION_MS,
+        easing: MOVE_ANIM_EASING,
+        fill: 'forwards',
+      }
+    );
+    app.activeAnimation = anim;
+
+    try {
+      await anim.finished;
+    } catch {
+      return false;
+    }
+
+    if (token !== app.animationToken) return false;
+
+    if (move.isCapture && Array.isArray(move.captures) && move.captures[i]) {
+      const capSq = move.captures[i];
+      const capSlot = boardDom.bySq[capSq];
+      if (capSlot?.pieceEl) {
+        capSlot.pieceEl.classList.add('piece-captured-pending');
+        boardDom.pendingCapturedSqs.add(capSq);
+      }
+    }
+  }
+
+  if (token !== app.animationToken) return false;
+  cleanupAnimationDom();
+  app.isAnimating = false;
+  return true;
 }
 
 function resetAnalysisState() {
@@ -467,24 +596,42 @@ function handleWorkerMessage(event) {
   }
 
   if (msg.type === 'RESULT') {
-    app.aiThinking = false;
-    app.evalScoreWhite = msg.score;
-    updateEvalBar(msg.score);
+    const reqId = msg.requestId;
+    const elapsed = performance.now() - app.aiTurnStartedAt;
+    const remaining = Math.max(0, AI_MIN_THINK_MS - elapsed);
 
-    if (msg.fromBook) {
-      dom.aiTelemetry.textContent = `Libro · ${msg.move ? msg.move.notation : ''}`;
-    } else {
-      dom.aiTelemetry.textContent = `Prof. ${msg.depth} · ${msg.timeMs} ms`;
-    }
+    const applyAiResult = () => {
+      if (reqId !== app.activeRequestId) return;
+      app.aiDelayTimer = 0;
+      app.aiThinking = false;
+      app.evalScoreWhite = msg.score;
+      updateEvalBar(msg.score);
 
-    if (msg.move && !app.gameStatus.over) {
-      const legal = app.legalMoves.find((m) => isSameMove(m, msg.move));
-      if (legal) {
-        commitMove(legal, false);
-        return;
+      if (msg.fromBook) {
+        dom.aiTelemetry.textContent = `Libro · ${msg.move ? msg.move.notation : ''}`;
+      } else {
+        dom.aiTelemetry.textContent = `Prof. ${msg.depth} · ${msg.timeMs} ms`;
       }
+
+      if (msg.move && !app.gameStatus.over) {
+        const legal = app.legalMoves.find((m) => isSameMove(m, msg.move));
+        if (legal) {
+          commitMove(legal, false);
+          return;
+        }
+      }
+      renderAll();
+    };
+
+    if (remaining > 0) {
+      if (app.aiDelayTimer) {
+        window.clearTimeout(app.aiDelayTimer);
+      }
+      app.aiDelayTimer = window.setTimeout(applyAiResult, Math.ceil(remaining));
+      return;
     }
-    renderAll();
+
+    applyAiResult();
     return;
   }
 
@@ -553,11 +700,12 @@ function handleWorkerMessage(event) {
 }
 
 function triggerAiMoveIfNeeded() {
-  if (app.gameStatus.over) return;
+  if (app.gameStatus.over || app.isAnimating) return;
   if (app.state.turn === app.settings.playerSide) return;
 
   cancelPendingWorker(false);
   app.aiThinking = true;
+  app.aiTurnStartedAt = performance.now();
   const reqId = app.activeRequestId;
 
   const activeLevel =
@@ -637,6 +785,8 @@ function updateEvalBar(scoreWhite) {
 
 // --- Flujo de jugadas ---
 function commitMove(move, isHuman) {
+  cancelActiveAnimation();
+
   if (isHuman) {
     app.undoStack.push(cloneState(app.state));
     app.hintSquares = [];
@@ -711,8 +861,11 @@ function commitMove(move, isHuman) {
     persistCurrentGame();
   }
 
-  renderAll();
-  triggerAiMoveIfNeeded();
+  animateMoveSequence(move).then((completed) => {
+    if (!completed) return;
+    renderAll();
+    triggerAiMoveIfNeeded();
+  });
 }
 
 function refreshGameDerivedState() {
@@ -746,7 +899,7 @@ function getCandidateMovesForSelection() {
 }
 
 function handleSquareClick(sq) {
-  if (app.analysis.open) return;
+  if (app.analysis.open || app.isAnimating) return;
   if (sq === 0 || app.aiThinking || app.gameStatus.over) return;
   if (app.state.turn !== app.settings.playerSide) return;
 
@@ -940,7 +1093,7 @@ function clearBoardTransientVisuals() {
     boardDom.selectedSq = 0;
   }
   for (const sq of boardDom.mandatorySqs) {
-    boardDom.bySq[sq]?.cell.classList.remove('cell-mandatory');
+    boardDom.bySq[sq]?.cell.classList.remove('cell-mandatory', 'cell-must-capture');
   }
   boardDom.mandatorySqs.clear();
 
@@ -1055,8 +1208,8 @@ function updateBoardSelection(ctx = getDisplayedBoardContext()) {
     const hasMandatoryCapture = app.legalMoves.length > 0 && app.legalMoves[0].isCapture;
     if (
       hasMandatoryCapture &&
-      nextSelected === 0 &&
       !app.aiThinking &&
+      !app.isAnimating &&
       app.state.turn === app.settings.playerSide
     ) {
       for (const m of app.legalMoves) nextMandatory.add(m.from);
@@ -1073,7 +1226,7 @@ function updateBoardSelection(ctx = getDisplayedBoardContext()) {
     }
   }
 
-  // 1. Casilla seleccionada (realce sutil en ficha y borde fino)
+  // 1. Casilla seleccionada (tinte ámbar y marco dorado)
   if (boardDom.selectedSq !== nextSelected) {
     if (boardDom.selectedSq !== 0) {
       boardDom.bySq[boardDom.selectedSq]?.cell.classList.remove('cell-selected');
@@ -1084,15 +1237,15 @@ function updateBoardSelection(ctx = getDisplayedBoardContext()) {
     boardDom.selectedSq = nextSelected;
   }
 
-  // 2. Fichas con captura obligatoria
+  // 2. Fichas con captura obligatoria (siempre visibles, incluso con ficha seleccionada)
   for (const sq of boardDom.mandatorySqs) {
     if (!nextMandatory.has(sq)) {
-      boardDom.bySq[sq]?.cell.classList.remove('cell-mandatory');
+      boardDom.bySq[sq]?.cell.classList.remove('cell-mandatory', 'cell-must-capture');
     }
   }
   for (const sq of nextMandatory) {
     if (!boardDom.mandatorySqs.has(sq)) {
-      boardDom.bySq[sq]?.cell.classList.add('cell-mandatory');
+      boardDom.bySq[sq]?.cell.classList.add('cell-mandatory', 'cell-must-capture');
     }
   }
   boardDom.mandatorySqs = nextMandatory;
@@ -1732,6 +1885,7 @@ function startPostGameAnalysis() {
     return;
   }
 
+  cancelActiveAnimation();
   cancelPendingWorker(true);
   app.analysis.open = true;
   app.analysis.running = true;
@@ -1998,6 +2152,7 @@ function reviewHistoryEntry(entryId) {
     return;
   }
 
+  cancelActiveAnimation();
   cancelPendingWorker(true);
   resetAnalysisState();
 
@@ -2074,6 +2229,7 @@ function renderAll() {
 
 // --- Acciones de partida y descarga .pdn ---
 function startNewMatch(playerSide = app.settings.playerSide) {
+  cancelActiveAnimation();
   cancelPendingWorker(true);
   resetAnalysisState();
   resetMatchMeta();
@@ -2105,6 +2261,7 @@ function startPracticePuzzle(puzzleId) {
   const puzzle = PRACTICE_PUZZLES.find((p) => p.id === puzzleId);
   if (!puzzle) return;
 
+  cancelActiveAnimation();
   cancelPendingWorker(true);
   resetAnalysisState();
   resetMatchMeta();
@@ -2132,6 +2289,7 @@ function startPracticePuzzle(puzzleId) {
 
 function undoLastHumanMove() {
   if (app.undoStack.length === 0) return;
+  cancelActiveAnimation();
   cancelPendingWorker(true);
   resetAnalysisState();
   resetMatchMeta();
@@ -2211,8 +2369,19 @@ function bindEvents() {
   dom.btnUndo.addEventListener('click', undoLastHumanMove);
 
   dom.btnFlip.addEventListener('click', () => {
+    const wasAnimating = app.isAnimating;
+    if (wasAnimating) {
+      cancelActiveAnimation();
+    }
     app.perspective = app.perspective === WHITE ? BLACK : WHITE;
-    renderBoard();
+    if (wasAnimating) {
+      renderAll();
+      if (!app.analysis.open && !app.aiThinking) {
+        triggerAiMoveIfNeeded();
+      }
+    } else {
+      renderBoard();
+    }
   });
 
   dom.btnNewGame.addEventListener('click', () => startNewMatch(app.settings.playerSide));

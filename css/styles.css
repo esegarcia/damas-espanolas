@@ -1,4 +1,4 @@
-/* Damas Españolas PWA — Diseño Clásico Minimalista con 2 Temas PNG Estáticos
+/* Damas Españolas PWA — Diseño Clásico Minimalista con 2 Temas Planos + Fichas PNG
  * 1) Madera Clásica (classic_*)
  * 2) Pizarra y Blanco (slate_*)
  * Faldón inferior: walnut_skirt.png · Barras: #1a1a1a · Resaltado: #00d400
@@ -61,15 +61,14 @@
    ========================================================================== */
 :root,
 [data-theme="classic"] {
-  --img-sq-light: url("../assets/themes/classic_light.png");
-  --img-sq-dark: url("../assets/themes/classic_dark.png");
   --img-piece-w: url("../assets/themes/classic_white.png");
   --img-piece-wk: url("../assets/themes/classic_white_king.png");
   --img-piece-b: url("../assets/themes/classic_black.png");
   --img-piece-bk: url("../assets/themes/classic_black_king.png");
 
-  --sq-light-fallback: #dec399;
-  --sq-dark-fallback: #8d633a;
+  --sq-light-fallback: #e8cfa6;
+  --sq-dark-fallback: #9c663b;
+  --sq-num-color: rgba(255, 245, 230, 0.56);
   --brand-crown-color: #d4a438;
   --brand-piece-fill: #f3ebd6;
 }
@@ -78,15 +77,14 @@
    TEMA 2: PIZARRA Y BLANCO (slate_*)
    ========================================================================== */
 [data-theme="slate"] {
-  --img-sq-light: url("../assets/themes/slate_light.png");
-  --img-sq-dark: url("../assets/themes/slate_dark.png");
   --img-piece-w: url("../assets/themes/slate_white.png");
   --img-piece-wk: url("../assets/themes/slate_white_king.png");
   --img-piece-b: url("../assets/themes/slate_black.png");
   --img-piece-bk: url("../assets/themes/slate_black_king.png");
 
-  --sq-light-fallback: #d2d9dd;
-  --sq-dark-fallback: #7e8f9a;
+  --sq-light-fallback: #e2e8f0;
+  --sq-dark-fallback: #475569;
+  --sq-num-color: rgba(226, 232, 240, 0.54);
   --brand-crown-color: #e4ecef;
   --brand-piece-fill: #f4f7f8;
 }
@@ -1028,7 +1026,7 @@ body {
 }
 
 /* ==========================================================================
-   CASILLAS CON ASSETS PNG ESTÁTICOS Y RESALTADO VERDE VIVO SÓLIDO (#00d400)
+   CASILLAS PLANAS SIN TEXTURA PNG + SELECCIÓN ÁMBAR + CAPTURA OBLIGATORIA
    ========================================================================== */
 .cell {
   position: relative;
@@ -1041,30 +1039,16 @@ body {
   background-color: transparent;
   cursor: default;
   touch-action: manipulation;
-  contain: layout style paint;
+  contain: layout style;
 }
 
 .cell-light {
   background-color: var(--sq-light-fallback);
-  background-image: var(--img-sq-light);
-  background-size: 130% 130%;
-  background-position: 50% 50%;
-  background-repeat: no-repeat;
 }
 
 .cell-dark {
   background-color: var(--sq-dark-fallback);
-  background-image: var(--img-sq-dark);
-  background-size: 130% 130%;
-  background-position: 50% 50%;
-  background-repeat: no-repeat;
 }
-
-/* Desplazamiento orgánico dentro del PNG 512x512 (sin costuras) para evitar repetición uniforme */
-.cell:nth-child(3n)   { background-position: 18% 24%; }
-.cell:nth-child(5n+1) { background-position: 82% 30%; }
-.cell:nth-child(7n+2) { background-position: 32% 84%; }
-.cell:nth-child(11n)  { background-position: 78% 76%; }
 
 .cell-playable {
   cursor: pointer;
@@ -1080,7 +1064,7 @@ body {
   z-index: 3;
 }
 
-/* Resaltado discreto de última jugada (from y to) preservando la textura de madera/pizarra */
+/* Resaltado discreto de última jugada (from y to) */
 .cell-last-from::before,
 .cell-last-to::before {
   content: "";
@@ -1091,25 +1075,40 @@ body {
   z-index: 1;
 }
 
-/* Selección sutil de ficha propia: borde fino en su casilla y leve realce en la ficha */
-.cell-selected {
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.58);
-}
-
-.cell-selected .piece-sprite {
-  transform: scale(1.06);
-  filter: brightness(1.12) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.45));
-}
-
-/* Aviso visual de pieza con captura obligatoria antes de seleccionar */
-.cell-mandatory::after {
+/* Selección inconfundible de ficha propia: tinte ámbar/dorado y marco interior dorado */
+.cell-selected::before {
   content: "";
   position: absolute;
-  inset: 2px;
-  border: 2px solid rgba(76, 175, 80, 0.85);
-  outline: 1px solid rgba(0, 0, 0, 0.45);
+  inset: 0;
+  background-color: rgba(255, 193, 7, 0.38);
+  box-shadow: inset 0 0 0 3px #f59e0b;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.cell-selected .piece,
+.cell-selected .piece-sprite {
+  transform: scale(1.08);
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
+}
+
+/* Aviso visual de pieza con captura obligatoria (siempre visible) */
+.cell-mandatory::after,
+.cell-must-capture::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid #22c55e;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
   pointer-events: none;
   z-index: 3;
+}
+
+/* Captura obligatoria + ficha seleccionada: conserva perímetro verde #22c55e sobre fondo ámbar */
+.cell-must-capture.cell-selected::before,
+.cell-mandatory.cell-selected::before {
+  background-color: rgba(255, 193, 7, 0.38);
+  box-shadow: inset 0 0 0 5px rgba(245, 158, 11, 0.7);
 }
 
 /* Pista en modo práctica */
@@ -1123,14 +1122,20 @@ body {
   z-index: 3;
 }
 
-/* Números 1–32 suavizados en esquina superior izquierda de casillas jugables */
+/* Elevación durante desplazamiento animado con Web Animations API (sin estilos inline) */
+.cell-animating {
+  contain: none;
+  z-index: 20;
+}
+
+/* Números 1–32 sutiles con buen contraste en cada tema */
 .sq-number {
   position: absolute;
-  top: 2px;
-  left: 3px;
+  top: 3px;
+  left: 4px;
   font-size: 0.62rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--sq-num-color);
   text-shadow: none;
   pointer-events: none;
   line-height: 1;
@@ -1150,6 +1155,13 @@ body {
   z-index: 2;
   display: block;
   transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.piece-animating {
+  position: relative;
+  z-index: 25;
+  will-change: transform;
+  transition: none;
 }
 
 .piece-w-pawn {

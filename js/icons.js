@@ -136,7 +136,7 @@ export function buildPieceElement(piece) {
   const variant = white
     ? (king ? 'piece-w-king' : 'piece-w-pawn')
     : (king ? 'piece-b-king' : 'piece-b-pawn');
-  el.className = `piece-sprite ${variant}`;
+  el.className = `piece piece-sprite ${variant}`;
   el.setAttribute('aria-hidden', 'true');
   return el;
 }
