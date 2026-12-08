@@ -1944,6 +1944,17 @@ body {
   border-top: 1px solid var(--bar-border);
 }
 
+.btn-sound.is-muted {
+  color: var(--text-muted);
+  background-color: var(--bar-bg);
+  border-color: var(--bar-border);
+}
+
+.btn-sound.is-muted:hover:not(:disabled) {
+  background-color: var(--bar-surface);
+  border-color: var(--bar-border-strong);
+}
+
 /* Remate decorativo inferior con textura walnut_skirt.png */
 .notation-skirt {
   grid-area: skirt;
@@ -2550,6 +2561,12 @@ body {
     font-size: 11.5px;
   }
 
+  .actions-bar .btn-sound {
+    flex: 0 0 40px;
+    padding: 3px;
+    gap: 0;
+  }
+
   /* Fila 2 inferior (ajustes + tema + modales): altura táctil 42px */
   .config-bar {
     padding: 3px 2px 5px 4px;
@@ -2696,10 +2713,29 @@ body {
     padding: 1px 4px;
   }
 
-  .actions-bar .btn {
-    font-size: 11px;
+  .actions-bar {
     gap: 3px;
-    padding: 3px 4px;
+  }
+
+  .actions-bar .btn {
+    font-size: 10.5px;
+    gap: 2px;
+    padding: 3px 3px;
+  }
+
+  .actions-bar .btn .btn-icon {
+    width: 12px;
+    height: 12px;
+  }
+
+  .actions-bar .btn-sound {
+    flex: 0 0 36px;
+    padding: 3px;
+  }
+
+  .actions-bar .btn-sound .btn-icon {
+    width: 14px;
+    height: 14px;
   }
 
   .config-bar {
@@ -2776,6 +2812,11 @@ body {
     gap: 2px;
     font-size: 10px;
     padding: 2px 3px;
+  }
+
+  .actions-bar .btn-sound {
+    flex: 0 0 34px;
+    padding: 2px;
   }
 }
 

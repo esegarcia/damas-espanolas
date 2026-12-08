@@ -111,6 +111,16 @@ const ICON_PATHS = Object.freeze({
   'chevron-up': [
     { tag: 'polygon', attrs: { points: '3.5,10.5 12.5,10.5 8,5', fill: 'currentColor' } },
   ],
+  'sound-on': [
+    { tag: 'path', attrs: { d: 'M2.2 6 H4.9 L8.4 3 V13 L4.9 10 H2.2 Z', fill: 'currentColor' } },
+    { tag: 'path', attrs: { d: 'M10.4 5.7 C11.4 6.7 11.4 9.3 10.4 10.3', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round' } },
+    { tag: 'path', attrs: { d: 'M12.3 3.9 C14.1 5.9 14.1 10.1 12.3 12.1', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round' } },
+  ],
+  'sound-off': [
+    { tag: 'path', attrs: { d: 'M2.2 6 H4.9 L8.4 3 V13 L4.9 10 H2.2 Z', fill: 'currentColor' } },
+    { tag: 'line', attrs: { x1: 10.4, y1: 5.5, x2: 14.2, y2: 10.5, stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round' } },
+    { tag: 'line', attrs: { x1: 14.2, y1: 5.5, x2: 10.4, y2: 10.5, stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round' } },
+  ],
 });
 
 export function createIconSvg(name) {

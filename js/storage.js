@@ -37,6 +37,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   showEvalBar: true,
   showMoveSheet: true,
   theme: 'classic',
+  soundEnabled: true,
 });
 
 function createEmptyLevelStats() {
@@ -96,6 +97,7 @@ export function loadSettings() {
     showEvalBar: typeof raw.showEvalBar === 'boolean' ? raw.showEvalBar : DEFAULT_SETTINGS.showEvalBar,
     showMoveSheet: typeof raw.showMoveSheet === 'boolean' ? raw.showMoveSheet : DEFAULT_SETTINGS.showMoveSheet,
     theme: VALID_THEME_SET.has(raw.theme) ? raw.theme : DEFAULT_SETTINGS.theme,
+    soundEnabled: typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : DEFAULT_SETTINGS.soundEnabled,
   };
 }
 
@@ -108,6 +110,7 @@ export function saveSettings(settings) {
     showEvalBar: Boolean(settings.showEvalBar),
     showMoveSheet: typeof settings.showMoveSheet === 'boolean' ? settings.showMoveSheet : DEFAULT_SETTINGS.showMoveSheet,
     theme: VALID_THEME_SET.has(settings.theme) ? settings.theme : DEFAULT_SETTINGS.theme,
+    soundEnabled: typeof settings.soundEnabled === 'boolean' ? settings.soundEnabled : DEFAULT_SETTINGS.soundEnabled,
   };
   return safeWriteJSON(KEYS.SETTINGS, clean);
 }

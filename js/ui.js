@@ -57,6 +57,16 @@ import {
   buildPdnFilename,
   downloadPdnFile,
 } from './pdn.js';
+import {
+  unlockAudio,
+  setSoundEnabled,
+  playMove,
+  playCapture,
+  playKing,
+  playWin,
+  playLoss,
+  playDraw,
+} from './sound.js';
 
 // Diagramas clásicos de Govert Westerveld (Tomo I) y final reglamentario 3D vs 1D
 export const PRACTICE_PUZZLES = Object.freeze([
@@ -218,6 +228,8 @@ const dom = {
   btnFlip: document.getElementById('btn-flip'),
   btnNewGame: document.getElementById('btn-new-game'),
   btnDownloadPdn: document.getElementById('btn-download-pdn'),
+  btnSound: document.getElementById('btn-sound'),
+  soundIcon: document.getElementById('sound-icon'),
   btnAnalyze: document.getElementById('btn-analyze'),
   practiceBanner: document.getElementById('practice-banner'),
   practiceTitle: document.getElementById('practice-title'),
@@ -824,11 +836,63 @@ function updateEvalBar(scoreWhite) {
   dom.evalLabel.classList.toggle('eval-even', Math.abs(scoreWhite) <= 15);
 }
 
+// --- Audio sintetizado (Web Audio API) ---
+function syncSoundButton() {
+  const enabled = Boolean(app.settings.soundEnabled);
+  setSoundEnabled(enabled);
+  if (dom.btnSound) {
+    dom.btnSound.classList.toggle('is-muted', !enabled);
+    dom.btnSound.setAttribute('aria-pressed', String(enabled));
+    dom.btnSound.setAttribute('aria-label', enabled ? 'Sonido activado' : 'Sonido silenciado');
+    dom.btnSound.setAttribute(
+      'title',
+      enabled
+        ? 'Sonido activado (pulsar para silenciar)'
+        : 'Sonido silenciado (pulsar para activar)'
+    );
+  }
+  if (dom.soundIcon) {
+    const iconName = enabled ? 'sound-on' : 'sound-off';
+    dom.soundIcon.dataset.icon = iconName;
+    dom.soundIcon.replaceChildren(createIconSvg(iconName));
+  }
+}
+
+function playMoveAndOutcomeSounds(move, gameStatus, playerSide) {
+  if (!app.settings.soundEnabled || !move) return;
+  let outcomeDelay = 0.22;
+
+  if (move.isCapture && move.promotes) {
+    playCapture();
+    playKing(0.16);
+    outcomeDelay = 0.38;
+  } else if (move.promotes) {
+    playKing();
+    outcomeDelay = 0.34;
+  } else if (move.isCapture) {
+    playCapture();
+    outcomeDelay = 0.26;
+  } else {
+    playMove();
+  }
+
+  if (gameStatus && gameStatus.over) {
+    if (gameStatus.winner === 0) {
+      playDraw(outcomeDelay);
+    } else if (gameStatus.winner === playerSide) {
+      playWin(outcomeDelay);
+    } else {
+      playLoss(outcomeDelay);
+    }
+  }
+}
+
 // --- Flujo de jugadas ---
 function commitMove(move, isHuman) {
   cancelActiveAnimation();
 
   if (isHuman) {
+    unlockAudio();
     app.undoStack.push(cloneState(app.state));
     app.hintSquares = [];
   }
@@ -838,6 +902,8 @@ function commitMove(move, isHuman) {
   app.selectedSq = 0;
   app.stepPrefix = [];
   refreshGameDerivedState();
+  const statusSnapshot = { ...app.gameStatus };
+  const humanSide = getActiveMatchContext().playerSide;
 
   if (app.gameStatus.over && !app.outcomeRecorded && app.mode === 'match') {
     app.outcomeRecorded = true;
@@ -904,6 +970,7 @@ function commitMove(move, isHuman) {
 
   animateMoveSequence(move).then((completed) => {
     if (!completed) return;
+    playMoveAndOutcomeSounds(move, statusSnapshot, humanSide);
     renderAll();
     triggerAiMoveIfNeeded();
   });
@@ -940,6 +1007,7 @@ function getCandidateMovesForSelection() {
 }
 
 function handleSquareClick(sq) {
+  unlockAudio();
   if (app.analysis.open || app.isAnimating) return;
   if (sq === 0 || app.aiThinking || app.gameStatus.over) return;
   if (app.state.turn !== app.settings.playerSide) return;
@@ -2377,6 +2445,20 @@ function handleDownloadPdn() {
 
 // --- Registro de eventos ---
 function bindEvents() {
+  const handleFirstUserGesture = () => {
+    unlockAudio();
+  };
+  document.addEventListener('pointerdown', handleFirstUserGesture, {
+    once: true,
+    capture: true,
+    passive: true,
+  });
+  document.addEventListener('keydown', handleFirstUserGesture, {
+    once: true,
+    capture: true,
+    passive: true,
+  });
+
   dom.board.addEventListener('click', (e) => {
     const cell = e.target.closest('.cell-playable');
     if (!cell || !cell.dataset.sq) return;
@@ -2427,6 +2509,17 @@ function bindEvents() {
 
   dom.btnNewGame.addEventListener('click', () => startNewMatch(app.settings.playerSide));
   dom.btnDownloadPdn.addEventListener('click', handleDownloadPdn);
+  if (dom.btnSound) {
+    dom.btnSound.addEventListener('click', () => {
+      unlockAudio();
+      app.settings.soundEnabled = !app.settings.soundEnabled;
+      saveSettings(app.settings);
+      syncSoundButton();
+      if (app.settings.soundEnabled) {
+        playMove();
+      }
+    });
+  }
   dom.btnAnalyze.addEventListener('click', startPostGameAnalysis);
 
   // Análisis post-partida
@@ -2694,6 +2787,7 @@ function registerServiceWorker() {
 function bootstrap() {
   applyTheme(app.settings.theme, false);
   hydrateButtonIcons(document);
+  syncSoundButton();
   syncLevelSelectLabels();
   initWorker();
   bindEvents();
