@@ -1,5 +1,5 @@
 // Service Worker offline-first para Damas Españolas PWA
-const CACHE_NAME = 'damas-espanolas-v11';
+const CACHE_NAME = 'damas-espanolas-v12';
 
 const PRECACHE_ASSETS = [
   './',
@@ -25,6 +25,10 @@ const PRECACHE_ASSETS = [
   './assets/themes/slate_white_king.png',
   './assets/themes/slate_black.png',
   './assets/themes/slate_black_king.png',
+  './assets/themes/retro_white.png',
+  './assets/themes/retro_white_king.png',
+  './assets/themes/retro_black.png',
+  './assets/themes/retro_black_king.png',
   './assets/themes/walnut_skirt.png',
 ];
 

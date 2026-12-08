@@ -1,6 +1,10 @@
-/* Damas Españolas PWA — Diseño Clásico Minimalista con 2 Temas Planos + Fichas PNG
+/* Damas Españolas PWA — Diseño Clásico Minimalista con 6 Temas Planos + Fichas PNG
  * 1) Madera Clásica (classic_*)
  * 2) Pizarra y Blanco (slate_*)
+ * 3) Azul Alto Contraste (retro_*)
+ * 4) Rojo Alto Contraste (retro_*)
+ * 5) Verde Alto Contraste (retro_*)
+ * 6) Noche Alto Contraste (retro_*)
  * Faldón inferior: walnut_skirt.png · Barras: #1a1a1a · Resaltado: #00d400
  * CSP estricta (img-src 'self', style-src 'self', cero estilos inline), layout ergonómico 100dvh sin scroll.
  */
@@ -31,6 +35,18 @@
   --highlight-green-ink: #062106;
   --last-move-tint: rgba(76, 175, 80, 0.35);
   --hint-color: #ffe600;
+
+  /* Tokens base de numeración, selección ámbar y captura obligatoria (intactos para classic y slate) */
+  --sq-num-shadow: none;
+  --sq-num-light-color: rgba(15, 23, 42, 0.72);
+  --sel-bg: rgba(255, 193, 7, 0.38);
+  --sel-border: #f59e0b;
+  --sel-casing: transparent;
+  --sel-must-ring: rgba(245, 158, 11, 0.7);
+  --must-capture-border: #22c55e;
+  --must-capture-casing: rgba(0, 0, 0, 0.35);
+  --must-capture-casing-w: 1px;
+  --must-capture-glow: transparent;
 
   /* Alertas, reloj de tablas y estados */
   --alert-bg: #3b2d0a;
@@ -87,6 +103,105 @@
   --sq-num-color: rgba(248, 250, 252, 0.76);
   --brand-crown-color: #e4ecef;
   --brand-piece-fill: #f4f7f8;
+}
+
+/* ==========================================================================
+   PIEZAS PNG RETRO COMPARTIDAS POR LOS 4 TEMAS PLANOS DE ALTO CONTRASTE
+   ========================================================================== */
+[data-theme="blue"],
+[data-theme="red"],
+[data-theme="green"],
+[data-theme="night"] {
+  --img-piece-w: url("../assets/themes/retro_white.png");
+  --img-piece-wk: url("../assets/themes/retro_white_king.png");
+  --img-piece-b: url("../assets/themes/retro_black.png");
+  --img-piece-bk: url("../assets/themes/retro_black_king.png");
+
+  --must-capture-casing-w: 1.5px;
+}
+
+/* ==========================================================================
+   TEMA 3: AZUL ALTO CONTRASTE (blue)
+   ========================================================================== */
+[data-theme="blue"] {
+  --sq-light-fallback: #ffffff;
+  --sq-dark-fallback: #0088ff;
+  --sq-num-color: rgba(255, 255, 255, 0.94);
+  --sq-num-shadow: 0 1px 1px rgba(0, 24, 64, 0.6);
+  --sq-num-light-color: rgba(15, 23, 42, 0.78);
+  --brand-crown-color: #38bdf8;
+  --brand-piece-fill: #ffffff;
+  --last-move-tint: rgba(250, 204, 21, 0.32);
+  --sel-bg: rgba(251, 191, 36, 0.48);
+  --sel-border: #fbbf24;
+  --sel-casing: rgba(0, 0, 0, 0.45);
+  --sel-must-ring: rgba(251, 191, 36, 0.85);
+  --must-capture-border: #22ff66;
+  --must-capture-casing: rgba(0, 0, 0, 0.65);
+  --must-capture-glow: rgba(34, 255, 102, 0.22);
+}
+
+/* ==========================================================================
+   TEMA 4: ROJO ALTO CONTRASTE (red)
+   ========================================================================== */
+[data-theme="red"] {
+  --sq-light-fallback: #ffffff;
+  --sq-dark-fallback: #c62828;
+  --sq-num-color: rgba(255, 255, 255, 0.92);
+  --sq-num-shadow: 0 1px 1px rgba(64, 0, 0, 0.55);
+  --sq-num-light-color: rgba(15, 23, 42, 0.78);
+  --brand-crown-color: #f87171;
+  --brand-piece-fill: #ffffff;
+  --last-move-tint: rgba(250, 204, 21, 0.34);
+  --sel-bg: rgba(255, 213, 79, 0.5);
+  --sel-border: #ffd54f;
+  --sel-casing: rgba(0, 0, 0, 0.55);
+  --sel-must-ring: rgba(255, 213, 79, 0.88);
+  --must-capture-border: #22ff66;
+  --must-capture-casing: rgba(0, 0, 0, 0.75);
+  --must-capture-glow: rgba(34, 255, 102, 0.22);
+}
+
+/* ==========================================================================
+   TEMA 5: VERDE ALTO CONTRASTE (green)
+   ========================================================================== */
+[data-theme="green"] {
+  --sq-light-fallback: #f8fafc;
+  --sq-dark-fallback: #15803d;
+  --sq-num-color: rgba(248, 250, 252, 0.92);
+  --sq-num-shadow: 0 1px 1px rgba(5, 46, 22, 0.55);
+  --sq-num-light-color: rgba(15, 23, 42, 0.78);
+  --brand-crown-color: #4ade80;
+  --brand-piece-fill: #f8fafc;
+  --last-move-tint: rgba(250, 204, 21, 0.34);
+  --sel-bg: rgba(251, 191, 36, 0.46);
+  --sel-border: #fbbf24;
+  --sel-casing: rgba(0, 0, 0, 0.5);
+  --sel-must-ring: rgba(251, 191, 36, 0.85);
+  --must-capture-border: #66ff66;
+  --must-capture-casing: rgba(2, 24, 10, 0.82);
+  --must-capture-glow: rgba(102, 255, 102, 0.32);
+}
+
+/* ==========================================================================
+   TEMA 6: NOCHE ALTO CONTRASTE (night)
+   ========================================================================== */
+[data-theme="night"] {
+  --sq-light-fallback: #475569;
+  --sq-dark-fallback: #1e293b;
+  --sq-num-color: rgba(226, 232, 240, 0.82);
+  --sq-num-shadow: 0 1px 1px rgba(2, 6, 23, 0.65);
+  --sq-num-light-color: rgba(241, 245, 249, 0.88);
+  --brand-crown-color: #94a3b8;
+  --brand-piece-fill: #e2e8f0;
+  --last-move-tint: rgba(250, 204, 21, 0.28);
+  --sel-bg: rgba(251, 191, 36, 0.42);
+  --sel-border: #fbbf24;
+  --sel-casing: rgba(0, 0, 0, 0.5);
+  --sel-must-ring: rgba(251, 191, 36, 0.85);
+  --must-capture-border: #4ade80;
+  --must-capture-casing: rgba(0, 0, 0, 0.7);
+  --must-capture-glow: rgba(74, 222, 128, 0.26);
 }
 
 /* ==========================================================================
@@ -327,6 +442,131 @@ body {
   fill: var(--brand-crown-color);
   stroke: #1a1a1a;
   stroke-width: 0.8;
+}
+
+/* Selector desplegable compacto de los 6 temas visuales */
+.theme-picker {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  flex-shrink: 0;
+}
+
+.theme-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 40;
+  min-width: 148px;
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 5px;
+  background-color: var(--bar-bg);
+  border: 1px solid var(--bar-border-strong);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.72);
+}
+
+.theme-menu-item {
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background-color: transparent;
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.1s ease, border-color 0.1s ease;
+}
+
+.theme-menu-item:hover {
+  background-color: var(--bar-hover);
+}
+
+.theme-menu-item:focus-visible {
+  outline: 2px solid var(--highlight-green);
+  outline-offset: -2px;
+}
+
+.theme-menu-item.active,
+.theme-menu-item[aria-checked="true"] {
+  background-color: var(--bar-surface-alt);
+  border-color: var(--highlight-green);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.theme-menu-item.active::after,
+.theme-menu-item[aria-checked="true"]::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background-color: var(--highlight-green);
+  flex-shrink: 0;
+}
+
+.theme-menu-name {
+  flex: 1 1 auto;
+}
+
+.theme-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  flex-shrink: 0;
+  background-image: conic-gradient(
+    var(--swatch-dark) 0 90deg,
+    var(--swatch-light) 90deg 180deg,
+    var(--swatch-dark) 180deg 270deg,
+    var(--swatch-light) 270deg 360deg
+  );
+}
+
+.theme-swatch-classic {
+  --swatch-light: #e8cfa6;
+  --swatch-dark: #9c663b;
+}
+
+.theme-swatch-slate {
+  --swatch-light: #e2e8f0;
+  --swatch-dark: #64748b;
+}
+
+.theme-swatch-blue {
+  --swatch-light: #ffffff;
+  --swatch-dark: #0088ff;
+}
+
+.theme-swatch-red {
+  --swatch-light: #ffffff;
+  --swatch-dark: #c62828;
+}
+
+.theme-swatch-green {
+  --swatch-light: #f8fafc;
+  --swatch-dark: #15803d;
+}
+
+.theme-swatch-night {
+  --swatch-light: #475569;
+  --swatch-dark: #1e293b;
 }
 
 .btn-danger {
@@ -1080,8 +1320,8 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background-color: rgba(255, 193, 7, 0.38);
-  box-shadow: inset 0 0 0 3px #f59e0b;
+  background-color: var(--sel-bg);
+  box-shadow: inset 0 0 0 3px var(--sel-border), inset 0 0 0 4px var(--sel-casing);
   pointer-events: none;
   z-index: 1;
 }
@@ -1098,17 +1338,19 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  border: 3px solid #22c55e;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+  border: 3px solid var(--must-capture-border);
+  box-shadow:
+    inset 0 0 0 var(--must-capture-casing-w) var(--must-capture-casing),
+    inset 0 0 8px var(--must-capture-glow);
   pointer-events: none;
   z-index: 3;
 }
 
-/* Captura obligatoria + ficha seleccionada: conserva perímetro verde #22c55e sobre fondo ámbar */
+/* Captura obligatoria + ficha seleccionada: conserva perímetro verde sobre fondo ámbar */
 .cell-must-capture.cell-selected::before,
 .cell-mandatory.cell-selected::before {
-  background-color: rgba(255, 193, 7, 0.38);
-  box-shadow: inset 0 0 0 5px rgba(245, 158, 11, 0.7);
+  background-color: var(--sel-bg);
+  box-shadow: inset 0 0 0 5px var(--sel-must-ring);
 }
 
 /* Pista en modo práctica */
@@ -1136,10 +1378,15 @@ body {
   font-size: 0.62rem;
   font-weight: 600;
   color: var(--sq-num-color);
-  text-shadow: none;
+  text-shadow: var(--sq-num-shadow);
   pointer-events: none;
   line-height: 1;
   z-index: 3;
+}
+
+.cell-light .sq-number {
+  color: var(--sq-num-light-color);
+  text-shadow: none;
 }
 
 /* ==========================================================================
@@ -1188,6 +1435,53 @@ body {
 [data-theme="slate"] .cell-selected .piece-b-pawn,
 [data-theme="slate"] .cell-selected .piece-b-king {
   filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.55)) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
+}
+
+/* Sombra de contacto discreta en los temas planos saturados */
+[data-theme="blue"] .piece-sprite,
+[data-theme="red"] .piece-sprite,
+[data-theme="green"] .piece-sprite {
+  filter: drop-shadow(0 2px 2.5px rgba(0, 0, 0, 0.38));
+}
+
+[data-theme="blue"] .piece-b-pawn,
+[data-theme="blue"] .piece-b-king,
+[data-theme="red"] .piece-b-pawn,
+[data-theme="red"] .piece-b-king,
+[data-theme="green"] .piece-b-pawn,
+[data-theme="green"] .piece-b-king {
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.28)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.48));
+}
+
+[data-theme="blue"] .cell-selected .piece-b-pawn,
+[data-theme="blue"] .cell-selected .piece-b-king,
+[data-theme="red"] .cell-selected .piece-b-pawn,
+[data-theme="red"] .cell-selected .piece-b-king,
+[data-theme="green"] .cell-selected .piece-b-pawn,
+[data-theme="green"] .cell-selected .piece-b-king {
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.32)) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.58));
+}
+
+/* Halo luminoso sutil en las fichas negras sobre el tema Noche (#1e293b) */
+[data-theme="night"] .piece-w-pawn,
+[data-theme="night"] .piece-w-king {
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+}
+
+[data-theme="night"] .piece-b-pawn,
+[data-theme="night"] .piece-b-king {
+  filter:
+    drop-shadow(0 0 2px rgba(226, 232, 240, 0.72))
+    drop-shadow(0 0 5px rgba(148, 163, 184, 0.42))
+    drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
+}
+
+[data-theme="night"] .cell-selected .piece-b-pawn,
+[data-theme="night"] .cell-selected .piece-b-king {
+  filter:
+    drop-shadow(0 0 2.5px rgba(248, 250, 252, 0.85))
+    drop-shadow(0 0 6px rgba(251, 191, 36, 0.45))
+    drop-shadow(0 4px 6px rgba(0, 0, 0, 0.7));
 }
 
 .piece-captured-pending {
@@ -2271,6 +2565,12 @@ body {
     border-top: 1px solid var(--bar-border);
     border-bottom: none;
     align-items: stretch;
+  }
+
+  .theme-menu {
+    top: auto;
+    bottom: calc(100% + 6px);
+    right: 0;
   }
 
   .classic-select {

@@ -26,7 +26,7 @@ const LEVEL_DEFAULT_ELO = Object.freeze({
   hard: 1650,
   expert: 2000,
 });
-export const VALID_THEMES = Object.freeze(['classic', 'slate']);
+export const VALID_THEMES = Object.freeze(['classic', 'slate', 'blue', 'red', 'green', 'night']);
 const VALID_THEME_SET = new Set(VALID_THEMES);
 
 export const DEFAULT_SETTINGS = Object.freeze({

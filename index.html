@@ -24,10 +24,38 @@
 
     <!-- Modales y selector de tema (arriba-derecha en escritorio; Fila 2 inferior en móvil/vertical) -->
     <nav class="modal-nav" aria-label="Menú principal y tema visual">
-      <button type="button" id="btn-theme" class="btn btn-classic btn-theme" aria-label="Cambiar tema visual. Actual: Madera Clásica" title="Cambiar tema visual (Madera Clásica · Pizarra y Blanco)">
-        <span class="icon-slot" data-icon="theme" aria-hidden="true"></span>
-        <span class="theme-btn-text"><span class="label-desktop">Tema: </span><span id="theme-label">Madera</span></span>
-      </button>
+      <div class="theme-picker" id="theme-picker">
+        <button type="button" id="btn-theme" class="btn btn-classic btn-theme" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Cambiar tema visual. Actual: Madera Clásica" title="Cambiar tema visual (Madera · Pizarra · Azul · Rojo · Verde · Noche)">
+          <span class="icon-slot" data-icon="theme" aria-hidden="true"></span>
+          <span class="theme-btn-text"><span class="label-desktop">Tema: </span><span id="theme-label">Madera</span></span>
+        </button>
+        <div id="theme-menu" class="theme-menu hidden" role="menu" aria-label="Seleccionar tema visual">
+          <button type="button" class="theme-menu-item active" role="menuitemradio" aria-checked="true" data-theme-id="classic">
+            <span class="theme-swatch theme-swatch-classic" aria-hidden="true"></span>
+            <span class="theme-menu-name">Madera</span>
+          </button>
+          <button type="button" class="theme-menu-item" role="menuitemradio" aria-checked="false" data-theme-id="slate">
+            <span class="theme-swatch theme-swatch-slate" aria-hidden="true"></span>
+            <span class="theme-menu-name">Pizarra</span>
+          </button>
+          <button type="button" class="theme-menu-item" role="menuitemradio" aria-checked="false" data-theme-id="blue">
+            <span class="theme-swatch theme-swatch-blue" aria-hidden="true"></span>
+            <span class="theme-menu-name">Azul</span>
+          </button>
+          <button type="button" class="theme-menu-item" role="menuitemradio" aria-checked="false" data-theme-id="red">
+            <span class="theme-swatch theme-swatch-red" aria-hidden="true"></span>
+            <span class="theme-menu-name">Rojo</span>
+          </button>
+          <button type="button" class="theme-menu-item" role="menuitemradio" aria-checked="false" data-theme-id="green">
+            <span class="theme-swatch theme-swatch-green" aria-hidden="true"></span>
+            <span class="theme-menu-name">Verde</span>
+          </button>
+          <button type="button" class="theme-menu-item" role="menuitemradio" aria-checked="false" data-theme-id="night">
+            <span class="theme-swatch theme-swatch-night" aria-hidden="true"></span>
+            <span class="theme-menu-name">Noche</span>
+          </button>
+        </div>
+      </div>
       <button type="button" id="btn-practice" class="btn btn-classic">
         <span class="icon-slot" data-icon="practice" aria-hidden="true"></span>
         <span>Práctica</span>

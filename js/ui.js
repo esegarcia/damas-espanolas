@@ -163,6 +163,10 @@ const LEVEL_OPTION_LABELS = Object.freeze({
 const THEMES = Object.freeze([
   { id: 'classic', shortLabel: 'Madera', fullLabel: 'Madera Clásica', themeColor: '#1a1a1a' },
   { id: 'slate', shortLabel: 'Pizarra', fullLabel: 'Pizarra y Blanco', themeColor: '#1a1a1a' },
+  { id: 'blue', shortLabel: 'Azul', fullLabel: 'Azul Alto Contraste', themeColor: '#1a1a1a' },
+  { id: 'red', shortLabel: 'Rojo', fullLabel: 'Rojo Alto Contraste', themeColor: '#1a1a1a' },
+  { id: 'green', shortLabel: 'Verde', fullLabel: 'Verde Alto Contraste', themeColor: '#1a1a1a' },
+  { id: 'night', shortLabel: 'Noche', fullLabel: 'Noche Alto Contraste', themeColor: '#1a1a1a' },
 ]);
 
 const AI_MIN_THINK_MS = 450;
@@ -201,8 +205,10 @@ const dom = {
   evalWhiteRect: document.getElementById('eval-white-rect'),
   evalSplitLine: document.getElementById('eval-split-line'),
   metaThemeColor: document.getElementById('meta-theme-color'),
+  themePicker: document.getElementById('theme-picker'),
   btnTheme: document.getElementById('btn-theme'),
   themeLabel: document.getElementById('theme-label'),
+  themeMenu: document.getElementById('theme-menu'),
   selectLevel: document.getElementById('select-level'),
   tournamentWrap: document.getElementById('tournament-wrap'),
   chkTournament: document.getElementById('chk-tournament'),
@@ -730,7 +736,7 @@ function triggerAiMoveIfNeeded() {
   });
 }
 
-// --- Gestión de temas visuales (Madera Clásica / Pizarra y Blanco) ---
+// --- Gestión de temas visuales (6 temas planos con menú desplegable compacto) ---
 function applyTheme(themeId, persist = false) {
   const meta = THEMES.find((t) => t.id === themeId) || THEMES[0];
   app.settings.theme = meta.id;
@@ -741,7 +747,14 @@ function applyTheme(themeId, persist = false) {
   }
   if (dom.btnTheme) {
     dom.btnTheme.setAttribute('aria-label', `Cambiar tema visual. Actual: ${meta.fullLabel}`);
-    dom.btnTheme.setAttribute('title', `Tema actual: ${meta.fullLabel} (pulsar para cambiar)`);
+    dom.btnTheme.setAttribute('title', `Tema actual: ${meta.fullLabel} (pulsar para elegir)`);
+  }
+  if (dom.themeMenu) {
+    dom.themeMenu.querySelectorAll('[data-theme-id]').forEach((item) => {
+      const isActive = item.dataset.themeId === meta.id;
+      item.classList.toggle('active', isActive);
+      item.setAttribute('aria-checked', String(isActive));
+    });
   }
   if (dom.metaThemeColor) {
     dom.metaThemeColor.setAttribute('content', meta.themeColor);
@@ -751,10 +764,38 @@ function applyTheme(themeId, persist = false) {
   }
 }
 
-function cycleTheme() {
-  const currentIdx = THEMES.findIndex((t) => t.id === app.settings.theme);
-  const next = THEMES[(currentIdx + 1) % THEMES.length];
-  applyTheme(next.id, true);
+function isThemeMenuOpen() {
+  return Boolean(dom.themeMenu && !dom.themeMenu.classList.contains('hidden'));
+}
+
+function openThemeMenu(focusActive = false) {
+  if (!dom.themeMenu || !dom.btnTheme) return;
+  dom.themeMenu.classList.remove('hidden');
+  dom.btnTheme.setAttribute('aria-expanded', 'true');
+  if (focusActive) {
+    const activeItem =
+      dom.themeMenu.querySelector('[data-theme-id][aria-checked="true"]') ||
+      dom.themeMenu.querySelector('[data-theme-id]');
+    if (activeItem) activeItem.focus();
+  }
+}
+
+function closeThemeMenu(restoreFocus = false) {
+  if (!dom.themeMenu || !dom.btnTheme) return;
+  if (dom.themeMenu.classList.contains('hidden')) return;
+  dom.themeMenu.classList.add('hidden');
+  dom.btnTheme.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) {
+    dom.btnTheme.focus();
+  }
+}
+
+function toggleThemeMenu() {
+  if (isThemeMenuOpen()) {
+    closeThemeMenu(false);
+  } else {
+    openThemeMenu(false);
+  }
 }
 
 // --- Barra de evaluación 3D de alta visibilidad ---
@@ -2433,8 +2474,14 @@ function bindEvents() {
     renderAll();
   });
 
-  // Navegación por teclado en modo análisis
+  // Navegación por teclado en menú de temas y modo análisis
   document.addEventListener('keydown', (e) => {
+    if (isThemeMenuOpen() && e.key === 'Escape') {
+      e.preventDefault();
+      closeThemeMenu(true);
+      return;
+    }
+
     if (!app.analysis.open || app.analysis.running || !app.analysis.report) return;
     if (document.querySelector('dialog[open]')) return;
 
@@ -2463,10 +2510,56 @@ function bindEvents() {
     }
   });
 
-  // Selector de tema y modales
+  // Selector desplegable de tema y modales
   if (dom.btnTheme) {
-    dom.btnTheme.addEventListener('click', cycleTheme);
+    dom.btnTheme.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleThemeMenu();
+    });
+    dom.btnTheme.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        openThemeMenu(true);
+      }
+    });
   }
+
+  if (dom.themeMenu) {
+    dom.themeMenu.addEventListener('click', (e) => {
+      const item = e.target.closest('[data-theme-id]');
+      if (!item) return;
+      applyTheme(item.dataset.themeId, true);
+      closeThemeMenu(true);
+    });
+
+    dom.themeMenu.addEventListener('keydown', (e) => {
+      const items = Array.from(dom.themeMenu.querySelectorAll('[data-theme-id]'));
+      if (items.length === 0) return;
+      const idx = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        items[(idx + 1 + items.length) % items.length].focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        items[(idx - 1 + items.length) % items.length].focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        items[0].focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        items[items.length - 1].focus();
+      } else if (e.key === 'Tab') {
+        closeThemeMenu(false);
+      }
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!isThemeMenuOpen()) return;
+    if (dom.themePicker && !dom.themePicker.contains(e.target)) {
+      closeThemeMenu(false);
+    }
+  });
   dom.btnRules.addEventListener('click', () => dom.rulesDialog.showModal());
   dom.btnPractice.addEventListener('click', () => {
     renderPracticeDialogList();
