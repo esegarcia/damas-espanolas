@@ -29,6 +29,8 @@ import {
   createInitialState,
   generateLegalMovesFromBoard,
   hasAnyCapture,
+  isOneVsOneKingsBoard,
+  isOneVsOneKingsDraw,
   applyMove,
   findMoveByNotation,
 } from './rules.js';
@@ -95,7 +97,7 @@ export const AI_LEVELS = Object.freeze({
   },
 });
 
-// Tablas posicionales (PST) basadas en geometría española oficial:
+// Tablas posicionales (PST) basadas en geometría española clásica:
 // Gran diagonal / Calle larga: 1, 5, 10, 14, 19, 23, 28, 32
 // Dobles calles: 4, 7, 11, 14, 18, 21, 25 y 8, 12, 15, 19, 22, 26, 29
 // Centro clave: 14, 15, 18, 19
@@ -1015,6 +1017,9 @@ export class DraughtsEngine {
       if (!hasAnyQuietMove(board, turn)) {
         return -(WIN_SCORE - ply);
       }
+      if (isOneVsOneKingsBoard(board)) {
+        return 0;
+      }
       return evaluatePosition(board, turn);
     }
 
@@ -1061,7 +1066,10 @@ export class DraughtsEngine {
     this.nodes++;
     if (this.isTimeUp()) return 0;
 
-    if (ply > 0 && this.isRepetition(hi, lo, ply, historyCounts)) {
+    if (
+      ply > 0 &&
+      (this.isRepetition(hi, lo, ply, historyCounts) || isOneVsOneKingsDraw(board, turn))
+    ) {
       return 0;
     }
 

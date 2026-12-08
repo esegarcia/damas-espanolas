@@ -56,7 +56,7 @@ export function buildPdnString({
   const eventName =
     mode === 'practice' && practiceTitle
       ? `Práctica: ${practiceTitle}`
-      : 'Damas Españolas (Westerveld / FEDA)';
+      : 'Damas Españolas (Reglamento clásico)';
 
   const aiName = `IA (${aiLevelLabel})`;
   const whiteName = playerSide === WHITE ? 'Jugador' : aiName;

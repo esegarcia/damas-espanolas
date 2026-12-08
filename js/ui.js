@@ -1,5 +1,5 @@
 // Interfaz clásica PC 2000s construida 100 % con createElement, createElementNS y textContent
-// Damas Españolas PWA — Govert Westerveld (Tomo I / FEDA)
+// Damas Españolas PWA — Reglamento clásico de las Damas Españolas
 
 import {
   EMPTY,
@@ -68,10 +68,10 @@ import {
   playDraw,
 } from './sound.js';
 
-// Diagramas clásicos de Govert Westerveld (Tomo I) y final reglamentario 3D vs 1D
+// Diagramas tácticos clásicos y final reglamentario 3D vs 1D
 export const PRACTICE_PUZZLES = Object.freeze([
   {
-    id: 'westerveld-45',
+    id: 'diagram-45',
     title: 'Diagrama 45 — Golpe del peón 12',
     description: 'Juegan blancas. Prepara con 10-14 la apertura de la casilla 19 para un remate múltiple desde 12.',
     hint: '10-14 (tras 19x10, las blancas rematan con 12x28)',
@@ -87,7 +87,7 @@ export const PRACTICE_PUZZLES = Object.freeze([
     },
   },
   {
-    id: 'westerveld-47',
+    id: 'diagram-47',
     title: 'Diagrama 47 — Desviación y golpe doble',
     description: 'Juegan blancas. Amenaza el peón negro de 21 para forzar 21-18 y ejecutar la combinación ganadora.',
     hint: '13-17 (si 21-18, sigue 11-14, 18x11 y 6x24)',
@@ -103,7 +103,7 @@ export const PRACTICE_PUZZLES = Object.freeze([
     },
   },
   {
-    id: 'westerveld-50',
+    id: 'diagram-50',
     title: 'Diagrama 50 — Contragolpe en cadena',
     description: 'Juegan blancas. Sacrifica en 14 y elige el orden preciso de capturas para ganar dos piezas netas.',
     hint: '11-14 (tras 18x11, juega 9x27 antes de 6x24)',
@@ -119,7 +119,7 @@ export const PRACTICE_PUZZLES = Object.freeze([
     },
   },
   {
-    id: 'westerveld-51',
+    id: 'diagram-51',
     title: 'Diagrama 51 — La horca y coronación en 32',
     description: 'Juegan blancas. Combinación forzada de 3 sacrificios consecutivos para coronar con triple captura.',
     hint: '16-20 (sigue 23x16, 17-21, 26x17, 9-13, 17x10 y 5x32)',
@@ -136,7 +136,7 @@ export const PRACTICE_PUZZLES = Object.freeze([
   },
   {
     id: 'endgame-3v1',
-    title: 'Final oficial: 3 Damas contra 1 Dama',
+    title: 'Final clásico: 3 Damas contra 1 Dama',
     description: 'Regla de las 12 jugadas: encierra y captura la dama negra antes de que se cumplan 12 jugadas de tablas.',
     hint: 'Controla la calle larga (1–32) y empuja la dama rival fuera de la gran diagonal.',
     hintSquares: [14, 19],
@@ -151,6 +151,17 @@ export const PRACTICE_PUZZLES = Object.freeze([
     },
   },
 ]);
+
+function resolvePracticeId(rawId) {
+  if (typeof rawId !== 'string' || !rawId) return null;
+  if (PRACTICE_PUZZLES.some((p) => p.id === rawId)) return rawId;
+  const numMatch = rawId.match(/-(\d+)$/);
+  if (numMatch) {
+    const migrated = `diagram-${numMatch[1]}`;
+    if (PRACTICE_PUZZLES.some((p) => p.id === migrated)) return migrated;
+  }
+  return rawId;
+}
 
 const FACTOR_SHORT_LABELS = Object.freeze({
   material: 'Material',
@@ -978,7 +989,9 @@ function commitMove(move, isHuman) {
 
 function refreshGameDerivedState() {
   app.legalMoves = generateLegalMoves(app.state);
-  app.gameStatus = getGameStatus(app.state, app.legalMoves);
+  app.gameStatus = getGameStatus(app.state, app.legalMoves, {
+    allowImmediateOneVsOneDraw: app.mode === 'match',
+  });
 }
 
 function persistCurrentGame() {
@@ -1416,6 +1429,9 @@ function getGameOverMessage(status) {
       ? 'Victoria negras (ahogado)'
       : 'Victoria de las negras';
   }
+  if (status.reason === 'draw_1v1_kings') {
+    return 'Tablas por insuficiencia de material (1D vs 1D)';
+  }
   if (status.reason === 'draw_3v1_12') {
     return 'Tablas (12 jugadas en 3D vs 1D)';
   }
@@ -1540,10 +1556,12 @@ function renderStatus() {
       dom.statusText.textContent = `Jugada ${app.analysis.cursor} de ${app.analysis.report ? app.analysis.report.plies.length : 0}`;
     }
     dom.captureAlert.classList.add('hidden');
+    dom.statusText.title = '';
   } else if (app.gameStatus.over) {
     dom.turnBadge.textContent = 'Fin';
     dom.turnBadge.className = 'turn-badge turn-over';
     dom.statusText.textContent = getGameOverMessage(app.gameStatus);
+    dom.statusText.title = dom.statusText.textContent;
     dom.captureAlert.classList.add('hidden');
   } else {
     const isWhiteTurn = app.state.turn === WHITE;
@@ -1557,6 +1575,7 @@ function renderStatus() {
     } else {
       dom.statusText.textContent = isWhiteTurn ? 'Turno blancas' : 'Turno negras';
     }
+    dom.statusText.title = '';
 
     const mustCapture =
       app.legalMoves.length > 0 &&
@@ -1570,7 +1589,11 @@ function renderStatus() {
   if (!app.analysis.open && app.state.threeVsOneStrongSide !== 0) {
     dom.drawClock.textContent = `3D vs 1D: ${app.state.threeVsOneMoves}/12`;
     dom.drawClock.classList.remove('hidden');
-  } else if (!app.analysis.open && app.state.halfMoveClock >= 20) {
+  } else if (
+    !app.analysis.open &&
+    app.gameStatus.reason !== 'draw_1v1_kings' &&
+    app.state.halfMoveClock >= 20
+  ) {
     const fullMoves = Math.floor(app.state.halfMoveClock / 2);
     dom.drawClock.textContent = `40j: ${fullMoves}/40`;
     dom.drawClock.classList.remove('hidden');
@@ -2800,13 +2823,13 @@ function bootstrap() {
     app.settings.level = saved.level;
     app.perspective = saved.playerSide;
     app.mode = saved.mode;
-    app.practiceId = saved.practiceId;
+    app.practiceId = resolvePracticeId(saved.practiceId);
 
     if (saved.initialBoard) {
       app.initialBoard = saved.initialBoard;
       app.initialTurn = saved.initialTurn;
-    } else if (saved.mode === 'practice' && saved.practiceId) {
-      const puz = PRACTICE_PUZZLES.find((p) => p.id === saved.practiceId);
+    } else if (saved.mode === 'practice' && app.practiceId) {
+      const puz = PRACTICE_PUZZLES.find((p) => p.id === app.practiceId);
       const initSt = puz ? createCustomState(puz.setup) : createInitialState();
       app.initialBoard = new Uint8Array(initSt.board);
       app.initialTurn = initSt.turn;

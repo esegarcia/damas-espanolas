@@ -1,4 +1,4 @@
-// Motor de reglas oficiales — Damas Españolas (Govert Westerveld, Tomo I / FEDA)
+// Motor de reglas tradicionales — Damas Españolas (reglamento clásico)
 // Representación: tablero de 32 casillas oscuras activas numeradas del 1 al 32.
 // Esquina inferior derecha siempre oscura: casilla 1 para blancas abajo, casilla 32 para negras abajo.
 
@@ -204,6 +204,33 @@ export function getThreeVsOneStrongSide(board) {
   return 0;
 }
 
+export function isOneVsOneKingsBoard(board) {
+  let wKings = 0;
+  let bKings = 0;
+  for (let sq = 1; sq <= 32; sq++) {
+    const p = board[sq];
+    if (p === EMPTY) continue;
+    if (p === W_KING) {
+      wKings++;
+      if (wKings > 1) return false;
+    } else if (p === B_KING) {
+      bKings++;
+      if (bKings > 1) return false;
+    } else {
+      return false;
+    }
+  }
+  return wKings === 1 && bKings === 1;
+}
+
+export function isOneVsOneKingsDraw(board, turn, precomputedLegalMoves = null) {
+  if (!isOneVsOneKingsBoard(board)) return false;
+  if (precomputedLegalMoves) {
+    return !(precomputedLegalMoves.length > 0 && precomputedLegalMoves[0].isCapture);
+  }
+  return !hasAnyCapture(board, turn);
+}
+
 export function createInitialBoard() {
   const board = new Uint8Array(33);
   for (let sq = 1; sq <= 12; sq++) board[sq] = W_PAWN;
@@ -392,7 +419,7 @@ function generateKingCaptures(board, startSq, side, results) {
 }
 
 // Genera todos los movimientos legales aplicando Obligación de Comer y Ley de la Cantidad
-// (Sin prioridad de dama sobre peón ante igualdad de piezas capturadas — Westerveld §2.7)
+// (Sin prioridad de dama sobre peón ante igualdad de piezas capturadas)
 export function generateLegalMovesFromBoard(board, turn) {
   const allCaptures = [];
 
@@ -567,8 +594,12 @@ export function applyMove(state, move) {
   };
 }
 
-// Evalúa si la partida ha terminado (victoria por eliminación/ahogado o tablas oficiales)
-export function getGameStatus(state, precomputedLegalMoves = null) {
+// Evalúa si la partida ha terminado (victoria por eliminación/ahogado o tablas reglamentarias)
+export function getGameStatus(
+  state,
+  precomputedLegalMoves = null,
+  { allowImmediateOneVsOneDraw = true } = {}
+) {
   const counts = countPieces(state.board);
   if (counts.whiteTotal === 0) {
     return { over: true, winner: BLACK, reason: 'no_pieces' };
@@ -582,7 +613,17 @@ export function getGameStatus(state, precomputedLegalMoves = null) {
     return { over: true, winner: opponentOf(state.turn), reason: 'no_moves' };
   }
 
-  // Comprobar tablas oficiales (siempre después de verificar si la jugada provocó victoria/ahogado)
+  // Comprobar tablas reglamentarias (siempre después de verificar si la jugada provocó victoria/ahogado)
+  if (
+    allowImmediateOneVsOneDraw &&
+    counts.wPawns === 0 &&
+    counts.bPawns === 0 &&
+    counts.wKings === 1 &&
+    counts.bKings === 1 &&
+    !legalMoves[0].isCapture
+  ) {
+    return { over: true, winner: 0, reason: 'draw_1v1_kings' };
+  }
   if (state.threeVsOneStrongSide !== 0 && state.threeVsOneMoves >= 12) {
     return { over: true, winner: 0, reason: 'draw_3v1_12' };
   }
@@ -598,7 +639,7 @@ export function getGameStatus(state, precomputedLegalMoves = null) {
   return { over: false, winner: 0, reason: null };
 }
 
-// Busca un movimiento legal por su notación oficial (ej. '10-14', '23x14')
+// Busca un movimiento legal por su notación clásica (ej. '10-14', '23x14')
 export function findMoveByNotation(state, notation) {
   const moves = generateLegalMoves(state);
   return moves.find((m) => m.notation === notation) || null;
@@ -632,7 +673,7 @@ export function boardToPdnFen(board, turn = WHITE) {
   return `${sideChar}:W${whiteList.join(',')}:B${blackList.join(',')}`;
 }
 
-// Comprueba si un tablero coincide exactamente con la posición inicial oficial
+// Comprueba si un tablero coincide exactamente con la posición inicial estándar
 export function isStandardInitialBoard(board, turn = WHITE) {
   if (turn !== WHITE || !board || board.length < 33) return false;
   for (let sq = 1; sq <= 12; sq++) {

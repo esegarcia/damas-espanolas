@@ -16,6 +16,7 @@ const VALID_RESULTS = new Set(['win', 'loss', 'draw']);
 const VALID_REASONS = new Set([
   'no_pieces',
   'no_moves',
+  'draw_1v1_kings',
   'draw_3v1_12',
   'draw_repetition',
   'draw_40_moves',

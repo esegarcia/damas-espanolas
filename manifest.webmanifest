@@ -1,7 +1,7 @@
 {
   "name": "Damas Españolas",
   "short_name": "Damas ES",
-  "description": "PWA offline-first de Damas Españolas con reglas oficiales de Govert Westerveld (Tomo I / FEDA) y motor de IA competitivo.",
+  "description": "PWA offline-first de Damas Españolas con reglas tradicionales de las damas españolas y motor de IA competitivo.",
   "lang": "es",
   "start_url": "./index.html",
   "scope": "./",

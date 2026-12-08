@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" id="meta-theme-color" content="#1a1a1a">
-  <meta name="description" content="Damas Españolas PWA offline-first con reglas oficiales de Govert Westerveld (Tomo I / FEDA), motor de IA, exportación .pdn y análisis post-partida.">
+  <meta name="description" content="Damas Españolas PWA offline-first con reglas tradicionales de las damas españolas, motor de IA, exportación .pdn y análisis post-partida.">
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self';">
   <title>Damas Españolas</title>
@@ -300,7 +300,7 @@
     <div id="notation-skirt" class="notation-skirt" aria-hidden="true"></div>
   </div>
 
-  <!-- Modal: Reglas oficiales (sin sección Historia) -->
+  <!-- Modal: Reglas tradicionales (sin sección Historia) -->
   <dialog id="rules-dialog" class="modal-dialog" aria-labelledby="rules-dialog-title">
     <div class="modal-header">
       <h2 id="rules-dialog-title">Reglas de las Damas Españolas</h2>
@@ -309,19 +309,19 @@
       </button>
     </div>
     <div class="modal-tabs" role="tablist">
-      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="rules">Reglas oficiales</button>
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="rules">Reglas tradicionales</button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="strategy">Estrategia básica</button>
     </div>
     <div class="modal-body">
       <article id="tab-rules" class="tab-panel">
-        <h3>Reglamento oficial (Govert Westerveld — Tomo I / FEDA)</h3>
+        <h3>Reglamento clásico de las Damas Españolas</h3>
         <ul>
           <li><strong>Tablero y numeración (1–32):</strong> Tablero de 8×8 con 32 casillas oscuras activas. La esquina inferior derecha de cada jugador es siempre una casilla oscura, quedando la calle larga (1–32) a mano derecha.</li>
           <li><strong>Disposición inicial:</strong> 12 peones blancos en las casillas <strong>1–12</strong> y 12 peones negros en las casillas <strong>21–32</strong>. Salen siempre las blancas.</li>
           <li><strong>El Peón:</strong> Avanza una casilla en diagonal hacia delante y captura saltando únicamente hacia delante (nunca hacia atrás).</li>
           <li><strong>La Dama voladora:</strong> Un peón corona al terminar su turno en la última fila (29–32 para blancas; 1–4 para negras). La dama se mueve cualquier número de casillas libres en diagonal en los 4 sentidos y captura a distancia aterrizando en cualquier casilla libre detrás de la pieza saltada.</li>
           <li><strong>Obligación de comer y Ley de la Cantidad:</strong> Capturar es obligatorio (no existe «soplar») y debe elegirse siempre una secuencia que capture el <strong>mayor número total de piezas</strong>.</li>
-          <li><strong>Sin prioridad de dama (Westerveld §2.7):</strong> A igualdad de piezas capturadas, comer con dama no tiene preferencia sobre comer con peón; el jugador elige libremente.</li>
+          <li><strong>Sin prioridad de dama:</strong> A igualdad de piezas capturadas, comer con dama no tiene preferencia sobre comer con peón; el jugador elige libremente.</li>
           <li><strong>Retirada diferida:</strong> En capturas múltiples no se puede saltar dos veces sobre la misma pieza; todas las capturadas se retiran solo al concluir la secuencia.</li>
           <li><strong>Victoria y tablas:</strong> Gana quien captura todas las piezas rivales o las deja sin movimientos legales. Son tablas: <strong>12 jugadas</strong> del bando fuerte en <strong>3 damas contra 1 dama</strong>, <strong>triple repetición</strong> de posición o <strong>40 jugadas</strong> sin avance de peón ni captura.</li>
         </ul>
@@ -342,13 +342,13 @@
   <!-- Modal: Práctica (Diagramas 45, 47, 50, 51 y Final 3v1) -->
   <dialog id="practice-dialog" class="modal-dialog" aria-labelledby="practice-dialog-title">
     <div class="modal-header">
-      <h2 id="practice-dialog-title">Práctica: Diagramas de Westerveld y Final 3v1</h2>
+      <h2 id="practice-dialog-title">Práctica: Diagramas clásicos y Final 3v1</h2>
       <button type="button" class="btn btn-classic btn-icon-only" data-close-dialog="practice-dialog" aria-label="Cerrar">
         <span class="icon-slot" data-icon="close" aria-hidden="true"></span>
       </button>
     </div>
     <div class="modal-body">
-      <p class="modal-intro">Carga un diagrama táctico (45, 47, 50, 51) o entrena el final oficial de 3 damas contra 1 frente al motor de IA.</p>
+      <p class="modal-intro">Carga un diagrama táctico clásico (45, 47, 50, 51) o entrena el final reglamentario de 3 damas contra 1 frente al motor de IA.</p>
       <div id="practice-list" class="practice-list"></div>
     </div>
   </dialog>

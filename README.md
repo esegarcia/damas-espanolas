@@ -4,7 +4,7 @@ Jugable en: https://esegarcia.github.io/damas-espanolas/
 
 `PWA 100 % Offline` · `HTML5 / CSS3 / Vanilla JS` · `Cero dependencias` · `CSP estricta` · `Vibecoding con Google Antigravity`
 
-Aplicación web progresiva (PWA) estática y 100 % offline para jugar a las **Damas Españolas** según el reglamento oficial (*Govert Westerveld — Tomo I / FEDA*), enfrentarte a un motor de IA local en cuatro niveles de dificultad, analizar tus partidas jugada a jugada y entrenar combinaciones y finales clásicos.
+Aplicación web progresiva (PWA) estática y 100 % offline para jugar a las **Damas Españolas** según el reglamento clásico de las damas españolas, enfrentarte a un motor de IA local en cuatro niveles de dificultad, analizar tus partidas jugada a jugada y entrenar combinaciones y finales clásicos.
 
 > [!NOTE]
 > **Nota de autoría y transparencia (Vibecoding):** Todo el código fuente, el motor de reglas y de IA, el sistema de análisis post-partida, la interfaz artesanal en SVG/CSS puro y la arquitectura de esta aplicación han sido desarrollados mediante **vibecoding asistido por Google Antigravity**.
@@ -13,15 +13,15 @@ Aplicación web progresiva (PWA) estática y 100 % offline para jugar a las **Da
 
 ## Características principales
 
-### 1. Reglas oficiales de las Damas Españolas (*Govert Westerveld — Tomo I / FEDA*)
-- **Tablero y numeración oficial (1–32):** Tablero 8×8 con 32 casillas oscuras activas numeradas del `1` al `32`. La esquina inferior derecha del jugador es siempre una casilla oscura, manteniendo la calle larga (`1–5–10–14–19–23–28–32`) a mano derecha.
+### 1. Reglas tradicionales de las Damas Españolas
+- **Tablero y numeración clásica (1–32):** Tablero 8×8 con 32 casillas oscuras activas numeradas del `1` al `32`. La esquina inferior derecha del jugador es siempre una casilla oscura, manteniendo la calle larga (`1–5–10–14–19–23–28–32`) a mano derecha.
 - **Disposición inicial:** 12 peones blancos en las casillas `1–12` y 12 peones negros en `21–32`. Siempre inician las blancas.
 - **El Peón:** Avanza 1 casilla en diagonal hacia delante y captura saltando únicamente hacia delante (nunca hacia atrás).
 - **La Dama voladora:** Un peón corona al concluir su turno en la última fila (`29–32` para blancas; `1–4` para negras). La dama se desplaza cualquier número de casillas libres en diagonal en los 4 sentidos y captura a distancia aterrizando en cualquier casilla libre detrás de la pieza saltada.
 - **Captura obligatoria y Ley de la Cantidad:** Capturar es siempre obligatorio (no existe «soplar») y debe elegirse una secuencia que capture el **mayor número total de piezas**.
-- **Sin prioridad de dama (*Westerveld §2.7*):** A igualdad de piezas capturadas, comer con dama no tiene preferencia sobre comer con peón; el jugador elige libremente.
+- **Sin prioridad de dama:** A igualdad de piezas capturadas, comer con dama no tiene preferencia sobre comer con peón; el jugador elige libremente.
 - **Retirada diferida:** En capturas múltiples no se puede saltar dos veces sobre la misma pieza en un mismo turno; todas las piezas capturadas se retiran al finalizar la secuencia completa.
-- **Victoria y tablas oficiales:** Gana quien captura todas las piezas rivales o las deja sin jugadas legales (ahogado/aprisionado). Se detectan automáticamente las tablas reglamentarias:
+- **Victoria y tablas reglamentarias:** Gana quien captura todas las piezas rivales o las deja sin jugadas legales (ahogado/aprisionado). Se detectan automáticamente las tablas reglamentarias:
   - **Final de 3 damas contra 1 dama:** el bando fuerte dispone de un máximo de **12 jugadas** para ganar.
   - **Triple repetición** de posición.
   - **40 jugadas** consecutivas (80 medias jugadas) sin avance de peón ni captura.
@@ -56,8 +56,8 @@ Inspirada en los juegos de mesa clásicos de PC, toda la estética —marco, vet
   - **Exportación directa a archivo `.pdn`** tanto de la partida en curso como de cualquier partida guardada en el historial.
 
 ### 5. Modo Práctica, reglas integradas y ergonomía móvil/escritorio
-- **Modo Práctica:** Incluye 4 diagramas tácticos clásicos de Govert Westerveld (**Diagramas 45, 47, 50 y 51**) con botón de pista y reinicio rápido, además del entrenamiento interactivo del **final oficial de 3 Damas contra 1 Dama**.
-- **Reglas y estrategia integradas:** Modal accesible en cualquier momento con el reglamento oficial resumido y principios estratégicos fundamentales (calle larga, centro, dobles calles, fila base y salidas clásicas).
+- **Modo Práctica:** Incluye 4 diagramas tácticos clásicos (**Diagramas 45, 47, 50 y 51**) con botón de pista y reinicio rápido, además del entrenamiento interactivo del **final clásico de 3 Damas contra 1 Dama**.
+- **Reglas y estrategia integradas:** Modal accesible en cualquier momento con el reglamento clásico resumido y principios estratégicos fundamentales (calle larga, centro, dobles calles, fila base y salidas clásicas).
 - **Diseño responsive sin scroll (`100dvh`):** Adaptado tanto a escritorio como a **móvil en vertical con manejo cómodo con una sola mano** (acciones clave agrupadas en la zona inferior), con controles rápidos de *Nueva partida*, *Deshacer*, *Girar tablero* y selección de bando (*Blancas* / *Negras*).
 
 ---
@@ -88,7 +88,7 @@ damas-espanolas/
 │   ├── icon-192.png       # Icono PWA 192×192
 │   └── icon-512.png       # Icono PWA 512×512
 └── js/
-    ├── rules.js           # Motor de reglas oficiales (Westerveld / FEDA) y Zobrist
+    ├── rules.js           # Motor de reglas tradicionales de las damas españolas y Zobrist
     ├── engine.js          # IA Negamax + Alfa-Beta + PVS + Quiescence + TT + Libro
     ├── ai-worker.js       # Web Worker para búsqueda de IA y análisis post-partida
     ├── analysis.js        # Clasificación de jugadas, explicación causal, precisión, Elo y parser PDN
