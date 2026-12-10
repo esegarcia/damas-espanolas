@@ -16,7 +16,6 @@ import {
   getThreeVsOneStrongSide,
   createInitialBoard,
   createInitialState,
-  createCustomState,
   cloneState,
   generateLegalMoves,
   applyMove,
@@ -67,101 +66,6 @@ import {
   playLoss,
   playDraw,
 } from './sound.js';
-
-// Diagramas tácticos clásicos y final reglamentario 3D vs 1D
-export const PRACTICE_PUZZLES = Object.freeze([
-  {
-    id: 'diagram-45',
-    title: 'Diagrama 45 — Golpe del peón 12',
-    description: 'Juegan blancas. Prepara con 10-14 la apertura de la casilla 19 para un remate múltiple desde 12.',
-    hint: '10-14 (tras 19x10, las blancas rematan con 12x28)',
-    hintSquares: [10, 14],
-    playerSide: WHITE,
-    aiLevel: 'hard',
-    setup: {
-      whitePawns: [1, 2, 3, 5, 8, 10, 12],
-      whiteKings: [],
-      blackPawns: [15, 19, 20, 23, 27, 30],
-      blackKings: [],
-      turn: WHITE,
-    },
-  },
-  {
-    id: 'diagram-47',
-    title: 'Diagrama 47 — Desviación y golpe doble',
-    description: 'Juegan blancas. Amenaza el peón negro de 21 para forzar 21-18 y ejecutar la combinación ganadora.',
-    hint: '13-17 (si 21-18, sigue 11-14, 18x11 y 6x24)',
-    hintSquares: [13, 17],
-    playerSide: WHITE,
-    aiLevel: 'hard',
-    setup: {
-      whitePawns: [2, 6, 11, 13],
-      whiteKings: [],
-      blackPawns: [20, 21, 31, 32],
-      blackKings: [],
-      turn: WHITE,
-    },
-  },
-  {
-    id: 'diagram-50',
-    title: 'Diagrama 50 — Contragolpe en cadena',
-    description: 'Juegan blancas. Sacrifica en 14 y elige el orden preciso de capturas para ganar dos piezas netas.',
-    hint: '11-14 (tras 18x11, juega 9x27 antes de 6x24)',
-    hintSquares: [11, 14],
-    playerSide: WHITE,
-    aiLevel: 'hard',
-    setup: {
-      whitePawns: [2, 6, 9, 11],
-      whiteKings: [],
-      blackPawns: [13, 18, 20, 22, 31],
-      blackKings: [],
-      turn: WHITE,
-    },
-  },
-  {
-    id: 'diagram-51',
-    title: 'Diagrama 51 — La horca y coronación en 32',
-    description: 'Juegan blancas. Combinación forzada de 3 sacrificios consecutivos para coronar con triple captura.',
-    hint: '16-20 (sigue 23x16, 17-21, 26x17, 9-13, 17x10 y 5x32)',
-    hintSquares: [16, 20],
-    playerSide: WHITE,
-    aiLevel: 'hard',
-    setup: {
-      whitePawns: [1, 5, 9, 16, 17],
-      whiteKings: [],
-      blackPawns: [19, 23, 26, 28, 30],
-      blackKings: [],
-      turn: WHITE,
-    },
-  },
-  {
-    id: 'endgame-3v1',
-    title: 'Final clásico: 3 Damas contra 1 Dama',
-    description: 'Regla de las 12 jugadas: encierra y captura la dama negra antes de que se cumplan 12 jugadas de tablas.',
-    hint: 'Controla la calle larga (1–32) y empuja la dama rival fuera de la gran diagonal.',
-    hintSquares: [14, 19],
-    playerSide: WHITE,
-    aiLevel: 'hard',
-    setup: {
-      whitePawns: [],
-      whiteKings: [10, 14, 15],
-      blackPawns: [],
-      blackKings: [28],
-      turn: WHITE,
-    },
-  },
-]);
-
-function resolvePracticeId(rawId) {
-  if (typeof rawId !== 'string' || !rawId) return null;
-  if (PRACTICE_PUZZLES.some((p) => p.id === rawId)) return rawId;
-  const numMatch = rawId.match(/-(\d+)$/);
-  if (numMatch) {
-    const migrated = `diagram-${numMatch[1]}`;
-    if (PRACTICE_PUZZLES.some((p) => p.id === migrated)) return migrated;
-  }
-  return rawId;
-}
 
 const FACTOR_SHORT_LABELS = Object.freeze({
   material: 'Material',
@@ -251,18 +155,9 @@ const dom = {
   uiModeIcon: document.getElementById('ui-mode-icon'),
   uiModeLabel: document.getElementById('ui-mode-label'),
   btnAnalyze: document.getElementById('btn-analyze'),
-  practiceBanner: document.getElementById('practice-banner'),
-  practiceTitle: document.getElementById('practice-title'),
-  practiceDesc: document.getElementById('practice-desc'),
-  btnPractice: document.getElementById('btn-practice'),
-  btnPracticeHint: document.getElementById('btn-practice-hint'),
-  btnPracticeReset: document.getElementById('btn-practice-reset'),
-  btnPracticeExit: document.getElementById('btn-practice-exit'),
   btnRules: document.getElementById('btn-rules'),
   btnStats: document.getElementById('btn-stats'),
   rulesDialog: document.getElementById('rules-dialog'),
-  practiceDialog: document.getElementById('practice-dialog'),
-  practiceList: document.getElementById('practice-list'),
   statsDialog: document.getElementById('stats-dialog'),
   statsTableContainer: document.getElementById('stats-table-container'),
   btnResetStats: document.getElementById('btn-reset-stats'),
@@ -321,9 +216,6 @@ const app = {
   state: createInitialState(),
   undoStack: [],
   perspective: WHITE,
-  mode: 'match', // 'match' | 'practice'
-  practiceId: null,
-  hintSquares: [],
   selectedSq: 0,
   stepPrefix: [],
   legalMoves: [],
@@ -372,15 +264,6 @@ function getActiveMatchContext() {
       level,
       aiElo: app.matchMeta.aiElo ?? getAiLevelElo(level),
       playerSide: app.matchMeta.playerSide ?? app.settings.playerSide,
-    };
-  }
-  if (app.mode === 'practice') {
-    const puz = PRACTICE_PUZZLES.find((p) => p.id === app.practiceId);
-    const level = puz?.aiLevel || 'hard';
-    return {
-      level,
-      aiElo: getAiLevelElo(level),
-      playerSide: puz?.playerSide ?? app.settings.playerSide,
     };
   }
   return {
@@ -746,10 +629,7 @@ function triggerAiMoveIfNeeded() {
   app.aiTurnStartedAt = performance.now();
   const reqId = app.activeRequestId;
 
-  const activeLevel =
-    app.mode === 'practice'
-      ? (PRACTICE_PUZZLES.find((p) => p.id === app.practiceId)?.aiLevel || 'hard')
-      : app.settings.level;
+  const activeLevel = app.settings.level;
 
   dom.aiTelemetry.textContent = 'Pensando…';
   renderStatus();
@@ -946,7 +826,6 @@ function commitMove(move, isHuman) {
   if (isHuman) {
     unlockAudio();
     app.undoStack.push(cloneState(app.state));
-    app.hintSquares = [];
   }
 
   resetAnalysisState();
@@ -957,7 +836,7 @@ function commitMove(move, isHuman) {
   const statusSnapshot = { ...app.gameStatus };
   const humanSide = getActiveMatchContext().playerSide;
 
-  if (app.gameStatus.over && !app.outcomeRecorded && app.mode === 'match') {
+  if (app.gameStatus.over && !app.outcomeRecorded) {
     app.outcomeRecorded = true;
     const outcome =
       app.gameStatus.winner === 0
@@ -980,7 +859,6 @@ function commitMove(move, isHuman) {
       gameStatus: app.gameStatus,
       playerSide: matchPlayerSide,
       aiLevelLabel: `${aiLabel} ~${matchAiElo}`,
-      mode: 'match',
       date: finishedDate,
     });
     const disambig = collectAmbiguousPaths(
@@ -1031,7 +909,7 @@ function commitMove(move, isHuman) {
 function refreshGameDerivedState() {
   app.legalMoves = generateLegalMoves(app.state);
   app.gameStatus = getGameStatus(app.state, app.legalMoves, {
-    allowImmediateOneVsOneDraw: app.mode === 'match',
+    allowImmediateOneVsOneDraw: true,
   });
 }
 
@@ -1043,8 +921,6 @@ function persistCurrentGame() {
     undoStack: app.undoStack,
     playerSide: app.settings.playerSide,
     level: app.settings.level,
-    mode: app.mode,
-    practiceId: app.practiceId,
   });
 }
 
@@ -1182,7 +1058,6 @@ const boardDom = {
   selectedSq: 0,
   mandatorySqs: new Set(),
   pendingCapturedSqs: new Set(),
-  hintSqs: new Set(),
   arrowKey: '',
 };
 
@@ -1264,11 +1139,6 @@ function clearBoardTransientVisuals() {
     boardDom.bySq[sq]?.pieceEl?.classList.remove('piece-captured-pending');
   }
   boardDom.pendingCapturedSqs.clear();
-
-  for (const sq of boardDom.hintSqs) {
-    boardDom.bySq[sq]?.cell.classList.remove('cell-hint');
-  }
-  boardDom.hintSqs.clear();
 }
 
 function syncBoardPerspective(perspective) {
@@ -1355,7 +1225,7 @@ function syncLastMoveHighlight(lastMove) {
   }
 }
 
-// Actualiza exclusivamente selección sutil, avisos de captura obligatoria, capturas pendientes y pistas (sin marcar destinos válidos)
+// Actualiza exclusivamente selección sutil, avisos de captura obligatoria y capturas pendientes (sin marcar destinos válidos)
 function updateBoardSelection(ctx = getDisplayedBoardContext()) {
   if (!boardDom.initialized) {
     renderBoard();
@@ -1365,7 +1235,6 @@ function updateBoardSelection(ctx = getDisplayedBoardContext()) {
   const nextSelected = ctx.interactive ? app.selectedSq : 0;
   const nextMandatory = new Set();
   const nextPendingCaptured = new Set();
-  const nextHints = ctx.interactive ? new Set(app.hintSquares) : new Set();
 
   if (ctx.interactive) {
     const hasMandatoryCapture = app.legalMoves.length > 0 && app.legalMoves[0].isCapture;
@@ -1425,19 +1294,6 @@ function updateBoardSelection(ctx = getDisplayedBoardContext()) {
     }
   }
   boardDom.pendingCapturedSqs = nextPendingCaptured;
-
-  // 4. Casillas de pista en modo práctica
-  for (const sq of boardDom.hintSqs) {
-    if (!nextHints.has(sq)) {
-      boardDom.bySq[sq]?.cell.classList.remove('cell-hint');
-    }
-  }
-  for (const sq of nextHints) {
-    if (!boardDom.hintSqs.has(sq)) {
-      boardDom.bySq[sq]?.cell.classList.add('cell-hint');
-    }
-  }
-  boardDom.hintSqs = nextHints;
 }
 
 function syncOverlayArrow(arrowPath, perspective, arrowVariant) {
@@ -1640,18 +1496,6 @@ function renderStatus() {
     dom.drawClock.classList.remove('hidden');
   } else {
     dom.drawClock.classList.add('hidden');
-  }
-
-  // Banner de práctica
-  if (app.mode === 'practice') {
-    const puzzle = PRACTICE_PUZZLES.find((p) => p.id === app.practiceId);
-    if (puzzle) {
-      dom.practiceTitle.textContent = puzzle.title;
-      dom.practiceDesc.textContent = puzzle.description;
-      dom.practiceBanner.classList.remove('hidden');
-    }
-  } else {
-    dom.practiceBanner.classList.add('hidden');
   }
 }
 
@@ -2329,9 +2173,6 @@ function reviewHistoryEntry(entryId) {
   cancelPendingWorker(true);
   resetAnalysisState();
 
-  app.mode = 'match';
-  app.practiceId = null;
-  app.hintSquares = [];
   app.initialBoard = parsed.initialBoard;
   app.initialTurn = parsed.initialTurn;
   app.state = parsed.finalState;
@@ -2363,32 +2204,6 @@ function reviewHistoryEntry(entryId) {
   startPostGameAnalysis();
 }
 
-function renderPracticeDialogList() {
-  const frag = document.createDocumentFragment();
-  for (const puzzle of PRACTICE_PUZZLES) {
-    const item = document.createElement('div');
-    item.className = 'practice-item';
-
-    const textWrap = document.createElement('div');
-    textWrap.className = 'practice-item-text';
-    const title = document.createElement('strong');
-    title.textContent = puzzle.title;
-    const desc = document.createElement('span');
-    desc.textContent = puzzle.description;
-    textWrap.append(title, desc);
-
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'btn btn-classic active btn-sm';
-    btn.textContent = 'Cargar';
-    btn.dataset.puzzleId = puzzle.id;
-
-    item.append(textWrap, btn);
-    frag.appendChild(item);
-  }
-  dom.practiceList.replaceChildren(frag);
-}
-
 function renderAll() {
   renderControls();
   renderStatus();
@@ -2409,9 +2224,6 @@ function startNewMatch(playerSide = app.settings.playerSide) {
   app.settings.playerSide = playerSide;
   saveSettings(app.settings);
 
-  app.mode = 'match';
-  app.practiceId = null;
-  app.hintSquares = [];
   app.perspective = playerSide;
   app.state = createInitialState();
   app.initialBoard = new Uint8Array(app.state.board);
@@ -2430,36 +2242,6 @@ function startNewMatch(playerSide = app.settings.playerSide) {
   triggerAiMoveIfNeeded();
 }
 
-function startPracticePuzzle(puzzleId) {
-  const puzzle = PRACTICE_PUZZLES.find((p) => p.id === puzzleId);
-  if (!puzzle) return;
-
-  cancelActiveAnimation();
-  cancelPendingWorker(true);
-  resetAnalysisState();
-  resetMatchMeta();
-  app.mode = 'practice';
-  app.practiceId = puzzle.id;
-  app.hintSquares = [];
-  app.settings.playerSide = puzzle.playerSide;
-  app.perspective = puzzle.playerSide;
-  app.state = createCustomState(puzzle.setup);
-  app.initialBoard = new Uint8Array(app.state.board);
-  app.initialTurn = app.state.turn;
-  app.undoStack = [];
-  app.selectedSq = 0;
-  app.stepPrefix = [];
-  app.outcomeRecorded = false;
-  app.evalScoreWhite = 0;
-  dom.aiTelemetry.textContent = '';
-
-  app.worker.postMessage({ type: 'RESET' });
-  refreshGameDerivedState();
-  persistCurrentGame();
-  renderAll();
-  dom.practiceDialog.close();
-}
-
 function undoLastHumanMove() {
   if (app.undoStack.length === 0) return;
   cancelActiveAnimation();
@@ -2469,7 +2251,6 @@ function undoLastHumanMove() {
   app.state = app.undoStack.pop();
   app.selectedSq = 0;
   app.stepPrefix = [];
-  app.hintSquares = [];
   app.outcomeRecorded = false;
   dom.aiTelemetry.textContent = 'Jugada deshecha';
   refreshGameDerivedState();
@@ -2487,10 +2268,6 @@ function handleDownloadPdn() {
 
   const ctx = getActiveMatchContext();
   const aiLabel = AI_LEVELS[ctx.level]?.label || 'Intermedio';
-  const practiceTitle =
-    app.mode === 'practice'
-      ? (PRACTICE_PUZZLES.find((p) => p.id === app.practiceId)?.title || null)
-      : null;
 
   const pdnText = buildPdnString({
     moveHistory: app.state.moveHistory,
@@ -2499,8 +2276,6 @@ function handleDownloadPdn() {
     gameStatus: app.gameStatus,
     playerSide: ctx.playerSide,
     aiLevelLabel: `${aiLabel} ~${ctx.aiElo}`,
-    mode: app.mode,
-    practiceTitle,
   });
 
   downloadPdnFile(pdnText, buildPdnFilename());
@@ -2542,13 +2317,13 @@ function bindEvents() {
   });
 
   dom.btnSideWhite.addEventListener('click', () => {
-    if (app.settings.playerSide !== WHITE || app.mode === 'practice') {
+    if (app.settings.playerSide !== WHITE) {
       startNewMatch(WHITE);
     }
   });
 
   dom.btnSideBlack.addEventListener('click', () => {
-    if (app.settings.playerSide !== BLACK || app.mode === 'practice') {
+    if (app.settings.playerSide !== BLACK) {
       startNewMatch(BLACK);
     }
   });
@@ -2724,10 +2499,6 @@ function bindEvents() {
     }
   });
   dom.btnRules.addEventListener('click', () => dom.rulesDialog.showModal());
-  dom.btnPractice.addEventListener('click', () => {
-    renderPracticeDialogList();
-    dom.practiceDialog.showModal();
-  });
   dom.btnStats.addEventListener('click', () => {
     disarmClearHistoryButton();
     app.history = loadGameHistory();
@@ -2816,27 +2587,6 @@ function bindEvents() {
     compactSelectMql.addListener(syncLevelSelectLabels);
   }
 
-  // Práctica
-  dom.practiceList.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-puzzle-id]');
-    if (!btn) return;
-    startPracticePuzzle(btn.dataset.puzzleId);
-  });
-
-  dom.btnPracticeHint.addEventListener('click', () => {
-    const puzzle = PRACTICE_PUZZLES.find((p) => p.id === app.practiceId);
-    if (!puzzle) return;
-    app.hintSquares = puzzle.hintSquares.slice();
-    dom.aiTelemetry.textContent = `Pista: ${puzzle.hint}`;
-    updateBoardSelection();
-  });
-
-  dom.btnPracticeReset.addEventListener('click', () => {
-    if (app.practiceId) startPracticePuzzle(app.practiceId);
-  });
-
-  dom.btnPracticeExit.addEventListener('click', () => startNewMatch(WHITE));
-
   dom.btnResetStats.addEventListener('click', () => {
     app.stats = resetStats();
     renderStatsDialogTable();
@@ -2870,17 +2620,10 @@ function bootstrap() {
     app.settings.playerSide = saved.playerSide;
     app.settings.level = saved.level;
     app.perspective = saved.playerSide;
-    app.mode = saved.mode;
-    app.practiceId = resolvePracticeId(saved.practiceId);
 
     if (saved.initialBoard) {
       app.initialBoard = saved.initialBoard;
       app.initialTurn = saved.initialTurn;
-    } else if (saved.mode === 'practice' && app.practiceId) {
-      const puz = PRACTICE_PUZZLES.find((p) => p.id === app.practiceId);
-      const initSt = puz ? createCustomState(puz.setup) : createInitialState();
-      app.initialBoard = new Uint8Array(initSt.board);
-      app.initialTurn = initSt.turn;
     } else {
       app.initialBoard = createInitialBoard();
       app.initialTurn = WHITE;

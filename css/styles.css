@@ -72,9 +72,8 @@
   --eval-bar-light: #ffffff;
   --eval-split: #3c3c3c;
 
-  /* Resaltado discreto de última jugada en el tablero y pista */
+  /* Resaltado discreto de última jugada en el tablero */
   --last-move-tint: rgba(76, 175, 80, 0.35);
-  --hint-color: #ffe600;
 
   /* Tokens base de numeración, selección ámbar y captura obligatoria (intactos para classic y slate) */
   --sq-num-shadow: none;
@@ -405,11 +404,10 @@ body {
 .app-shell {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
   grid-template-areas:
     "brand    brand    nav"
     "config   status   status"
-    "practice practice practice"
     "main     main     main"
     "actions  actions  actions"
     "skirt    skirt    skirt";
@@ -764,46 +762,6 @@ body {
 
 .btn-icon {
   display: block;
-}
-
-/* Banner compacto de modo práctica */
-.practice-banner {
-  grid-area: practice;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 5px 12px;
-  background-color: var(--bar-surface);
-  border-bottom: 1px solid var(--bar-border);
-  font-size: 12px;
-}
-
-.practice-banner-info {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.practice-banner-info strong {
-  white-space: nowrap;
-  color: var(--accent-ink);
-}
-
-.practice-banner-info span {
-  color: var(--text-soft);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.practice-banner-actions {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
 }
 
 /* Configuración rápida (escritorio: izquierda barra superior; móvil: Fila 2 inferior) */
@@ -1532,17 +1490,6 @@ body {
   box-shadow: inset 0 0 0 5px var(--sel-must-ring);
 }
 
-/* Pista en modo práctica */
-.cell-hint::after {
-  content: "";
-  position: absolute;
-  inset: 2px;
-  border: 3px solid var(--hint-color);
-  outline: 1px solid rgba(0, 0, 0, 0.6);
-  pointer-events: none;
-  z-index: 3;
-}
-
 /* Elevación durante desplazamiento animado con Web Animations API (sin estilos inline) */
 .cell-animating {
   contain: none;
@@ -2246,55 +2193,13 @@ body {
   color: var(--text-main);
 }
 
-.modal-intro {
-  margin: 0 0 9px;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
-.practice-list {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.practice-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 4px;
-  background-color: var(--bar-surface);
-  border: 1px solid var(--bar-border);
-  box-shadow: var(--panel-shadow);
-}
-
-.practice-item-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.practice-item-text strong {
-  font-size: 12.5px;
-  color: var(--text-main);
-}
-
-.practice-item-text span {
-  font-size: 11.5px;
-  color: var(--text-secondary);
-}
-
-/* Botones de acción en listas (Cargar / Revisar): estilo neutro limpio, reservando #d85000 a estados activos */
-.practice-item .btn-classic.active,
+/* Botones de acción en historial (Revisar): estilo neutro limpio, reservando #d85000 a estados activos */
 .history-item-actions .btn-classic.active {
   background-color: var(--bar-bg);
   color: var(--text-main);
   border-color: var(--bar-border-strong);
 }
 
-.practice-item .btn-classic.active:hover:not(:disabled),
 .history-item-actions .btn-classic.active:hover:not(:disabled) {
   background-color: var(--bar-surface-alt);
   border-color: var(--bar-border-hover);
@@ -2514,11 +2419,10 @@ body {
 @media (max-width: 860px), (orientation: portrait) and (max-width: 1024px) {
   .app-shell {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
     grid-template-areas:
       "status   status"
       "main     main"
-      "practice practice"
       "actions  actions"
       "config   nav"
       "skirt    skirt";
@@ -2726,19 +2630,6 @@ body {
     gap: 4px;
   }
 
-  /* Banner de modo práctica sobre la zona inferior (alcance del pulgar) */
-  .practice-banner {
-    border-top: 1px solid var(--bar-border);
-    border-bottom: none;
-    padding: 4px 6px;
-    gap: 6px;
-  }
-
-  .practice-banner-actions .btn-sm {
-    min-height: 34px;
-    padding: 2px 8px;
-  }
-
   /* Fila 1 inferior (acciones de partida): altura táctil 42px */
   .actions-bar {
     flex-wrap: nowrap;
@@ -2938,37 +2829,37 @@ body {
   }
 
   .config-bar {
-    gap: 2px;
-    padding-left: 3px;
-    padding-right: 1px;
+    gap: 3px;
+    padding-left: 4px;
+    padding-right: 2px;
   }
 
   .modal-nav {
-    gap: 2px;
+    gap: 3px;
     padding-left: 2px;
-    padding-right: 3px;
+    padding-right: 4px;
   }
 
   .classic-select {
-    font-size: 10px;
-    letter-spacing: -0.02em;
-    padding: 0 0 0 3px;
+    font-size: 10.5px;
+    letter-spacing: -0.01em;
+    padding: 0 1px 0 4px;
   }
 
   .color-group .btn-seg {
-    min-width: 33px;
-    padding: 2px 2px;
-    font-size: 8.5px;
+    min-width: 36px;
+    padding: 2px 4px;
+    font-size: 9px;
   }
 
   .modal-nav .btn {
-    padding: 2px 3px;
-    font-size: 8.5px;
+    padding: 2px 5px;
+    font-size: 9px;
   }
 
   .modal-nav .btn .btn-icon {
-    width: 12px;
-    height: 12px;
+    width: 13px;
+    height: 13px;
   }
 }
 

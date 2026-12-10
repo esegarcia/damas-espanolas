@@ -49,14 +49,9 @@ export function buildPdnString({
   gameStatus = null,
   playerSide = WHITE,
   aiLevelLabel = 'Intermedio',
-  mode = 'match',
-  practiceTitle = null,
   date = new Date(),
 } = {}) {
-  const eventName =
-    mode === 'practice' && practiceTitle
-      ? `Práctica: ${practiceTitle}`
-      : 'Damas Españolas (Reglamento clásico)';
+  const eventName = 'Damas Españolas (Reglamento clásico)';
 
   const aiName = `IA (${aiLevelLabel})`;
   const whiteName = playerSide === WHITE ? 'Jugador' : aiName;

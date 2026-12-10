@@ -60,10 +60,6 @@
           </button>
         </div>
       </div>
-      <button type="button" id="btn-practice" class="btn btn-classic">
-        <span class="icon-slot" data-icon="practice" aria-hidden="true"></span>
-        <span>Práctica</span>
-      </button>
       <button type="button" id="btn-rules" class="btn btn-classic">
         <span class="icon-slot" data-icon="rules" aria-hidden="true"></span>
         <span>Reglas</span>
@@ -121,19 +117,6 @@
         <span id="eval-label" class="eval-label eval-even">0.0</span>
       </div>
     </section>
-
-    <!-- Barra compacta de modo práctica (visible solo al cargar un diagrama) -->
-    <div id="practice-banner" class="practice-banner hidden" role="status">
-      <div class="practice-banner-info">
-        <strong id="practice-title">Práctica</strong>
-        <span id="practice-desc"></span>
-      </div>
-      <div class="practice-banner-actions">
-        <button type="button" id="btn-practice-hint" class="btn btn-classic btn-sm">Pista</button>
-        <button type="button" id="btn-practice-reset" class="btn btn-classic btn-sm">Reiniciar</button>
-        <button type="button" id="btn-practice-exit" class="btn btn-classic btn-sm">Salir</button>
-      </div>
-    </div>
 
     <!-- Área central protagonista: Marcador e historial + Tablero 8x8 a sangre con barra eval de 4 px + Análisis post-partida -->
     <main id="workspace-main" class="workspace-main">
@@ -344,20 +327,6 @@
           <li><strong>Salidas firmes:</strong> <code>10-14 23-19</code> (Apertura Real), <code>11-15 22-18</code> y <code>9-13 23-19</code>.</li>
         </ul>
       </article>
-    </div>
-  </dialog>
-
-  <!-- Modal: Práctica (Diagramas 45, 47, 50, 51 y Final 3v1) -->
-  <dialog id="practice-dialog" class="modal-dialog" aria-labelledby="practice-dialog-title">
-    <div class="modal-header">
-      <h2 id="practice-dialog-title">Práctica: Diagramas clásicos y Final 3v1</h2>
-      <button type="button" class="btn btn-classic btn-icon-only" data-close-dialog="practice-dialog" aria-label="Cerrar">
-        <span class="icon-slot" data-icon="close" aria-hidden="true"></span>
-      </button>
-    </div>
-    <div class="modal-body">
-      <p class="modal-intro">Carga un diagrama táctico clásico (45, 47, 50, 51) o entrena el final reglamentario de 3 damas contra 1 frente al motor de IA.</p>
-      <div id="practice-list" class="practice-list"></div>
     </div>
   </dialog>
 

@@ -47,13 +47,6 @@ const ICON_PATHS = Object.freeze({
     { tag: 'rect', attrs: { x: 8, y: 8, width: 4.6, height: 4.6, class: 'theme-icon-sq-dark' } },
     { tag: 'circle', attrs: { cx: 8, cy: 8, r: 2.3, class: 'theme-icon-dot' } },
   ],
-  practice: [
-    { tag: 'rect', attrs: { x: 2, y: 2, width: 12, height: 12, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5 } },
-    { tag: 'rect', attrs: { x: 2, y: 2, width: 6, height: 6, fill: 'currentColor', opacity: 0.32 } },
-    { tag: 'rect', attrs: { x: 8, y: 8, width: 6, height: 6, fill: 'currentColor', opacity: 0.32 } },
-    { tag: 'circle', attrs: { cx: 5, cy: 5, r: 1.7, fill: 'currentColor' } },
-    { tag: 'circle', attrs: { cx: 11, cy: 11, r: 1.7, fill: 'currentColor' } },
-  ],
   rules: [
     { tag: 'path', attrs: { d: 'M2.5 3.5 H7.5 C8 3.5 8 4 8 4.5 V13 C8 12.4 7.3 12 6.5 12 H2.5 Z', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linejoin': 'round' } },
     { tag: 'path', attrs: { d: 'M13.5 3.5 H8.5 C8 3.5 8 4 8 4.5 V13 C8 12.4 8.7 12 9.5 12 H13.5 Z', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linejoin': 'round' } },

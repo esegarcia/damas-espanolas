@@ -267,8 +267,6 @@ export function saveActiveGame({
   undoStack,
   playerSide,
   level,
-  mode,
-  practiceId,
 }) {
   if (!state) return false;
   const payload = {
@@ -278,8 +276,7 @@ export function saveActiveGame({
     undoStack: Array.isArray(undoStack) ? undoStack.slice(-40).map(serializeState) : [],
     playerSide: playerSide === BLACK ? BLACK : WHITE,
     level: VALID_LEVELS.has(level) ? level : DEFAULT_SETTINGS.level,
-    mode: mode === 'practice' ? 'practice' : 'match',
-    practiceId: typeof practiceId === 'string' ? practiceId : null,
+    mode: 'match',
   };
   return safeWriteJSON(KEYS.GAME, payload);
 }
@@ -287,6 +284,13 @@ export function saveActiveGame({
 export function loadActiveGame() {
   const raw = safeReadJSON(KEYS.GAME);
   if (!raw || typeof raw !== 'object') return null;
+
+  // Migración silenciosa: si el usuario tenía guardado el modo Práctica (retirado en v18),
+  // limpiar el estado obsoleto y redirigir al modo de juego estándar por defecto sin error.
+  if (raw.mode === 'practice' || (typeof raw.practiceId === 'string' && raw.practiceId.length > 0)) {
+    clearActiveGame();
+    return null;
+  }
 
   const state = validateSavedState(raw.state);
   if (!state) return null;
@@ -309,8 +313,7 @@ export function loadActiveGame() {
     undoStack,
     playerSide: raw.playerSide === BLACK ? BLACK : WHITE,
     level: VALID_LEVELS.has(raw.level) ? raw.level : DEFAULT_SETTINGS.level,
-    mode: raw.mode === 'practice' ? 'practice' : 'match',
-    practiceId: typeof raw.practiceId === 'string' ? raw.practiceId : null,
+    mode: 'match',
   };
 }
 
