@@ -355,6 +355,12 @@
   --must-capture-glow: rgba(34, 197, 94, 0.22);
 }
 
+/* Token semántico de fondo de tablero (cubre redondeos de subpíxel en los 7 temas) */
+:root,
+[data-theme] {
+  --board-dark: var(--sq-dark-fallback);
+}
+
 /* ==========================================================================
    BASE Y LAYOUT 100dvh SIN SCROLL
    ========================================================================== */
@@ -1300,6 +1306,8 @@ body {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 0;
   border: 1px solid var(--board-frame-border);
   box-shadow: var(--board-frame-shadow);
 }
@@ -1346,7 +1354,7 @@ body {
   padding: 0;
   border: none;
   border-radius: 0;
-  background-color: var(--bar-border);
+  background-color: var(--board-dark);
 }
 
 .board-surface {
@@ -1368,8 +1376,13 @@ body {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   grid-template-rows: repeat(8, 1fr);
+  gap: 0;
   width: 100%;
   height: 100%;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  background-color: var(--board-dark);
 }
 
 .board-overlay {
