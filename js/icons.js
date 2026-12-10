@@ -12,28 +12,74 @@ export function createSvgElement(tag, attrs = {}) {
   return el;
 }
 
-// Icono de marca 24x24 adaptable al tema activo vía CSS
+// Icono de marca 22x22 estilo Torneo 2.5D (tablero 2x2 + ficha negra detrás + ficha blanca delante)
 export function createBrandSvg() {
   const svg = createSvgElement('svg', {
-    viewBox: '0 0 24 24',
+    viewBox: '0 0 64 64',
     class: 'brand-svg',
     width: '22',
     height: '22',
     'aria-hidden': 'true',
   });
-  svg.appendChild(createSvgElement('rect', { x: 1.5, y: 1.5, width: 21, height: 21, rx: 2, class: 'brand-frame' }));
-  svg.appendChild(createSvgElement('rect', { x: 3.5, y: 3.5, width: 8.5, height: 8.5, class: 'brand-sq-dark' }));
-  svg.appendChild(createSvgElement('rect', { x: 12, y: 3.5, width: 8.5, height: 8.5, class: 'brand-sq-light' }));
-  svg.appendChild(createSvgElement('rect', { x: 3.5, y: 12, width: 8.5, height: 8.5, class: 'brand-sq-light' }));
-  svg.appendChild(createSvgElement('rect', { x: 12, y: 12, width: 8.5, height: 8.5, class: 'brand-sq-dark' }));
-  svg.appendChild(createSvgElement('circle', { cx: 12, cy: 12, r: 6.2, class: 'brand-piece' }));
-  svg.appendChild(createSvgElement('circle', { cx: 12, cy: 12, r: 4.1, fill: 'none', class: 'brand-piece-ring' }));
-  svg.appendChild(
+
+  const defs = createSvgElement('defs');
+  const clip = createSvgElement('clipPath', { id: 'brand-torneo-clip' });
+  clip.appendChild(createSvgElement('rect', { x: 0, y: 0, width: 64, height: 64, rx: 8, ry: 8 }));
+  defs.appendChild(clip);
+  svg.appendChild(defs);
+
+  const boardGroup = createSvgElement('g', { 'clip-path': 'url(#brand-torneo-clip)' });
+
+  // Tablero 2x2 en colores Torneo (#f0d9b5 / #b58863)
+  boardGroup.appendChild(createSvgElement('rect', { x: 0, y: 0, width: 32, height: 32, class: 'brand-sq-light' }));
+  boardGroup.appendChild(createSvgElement('rect', { x: 32, y: 0, width: 32, height: 32, class: 'brand-sq-dark' }));
+  boardGroup.appendChild(createSvgElement('rect', { x: 0, y: 32, width: 32, height: 32, class: 'brand-sq-dark' }));
+  boardGroup.appendChild(createSvgElement('rect', { x: 32, y: 32, width: 32, height: 32, class: 'brand-sq-light' }));
+
+  // Ficha negra detrás (arriba-izquierda, ~35 % visible)
+  boardGroup.appendChild(createSvgElement('ellipse', { cx: 28.6, cy: 32.4, rx: 16.4, ry: 12.1, class: 'brand-shadow-black' }));
+  boardGroup.appendChild(
     createSvgElement('path', {
-      d: 'M8.8 14.3 L9.6 10.1 L11.1 11.8 L12 9.4 L12.9 11.8 L14.4 10.1 L15.2 14.3 Z',
-      class: 'brand-crown',
+      d: 'M 12.0 26.2 L 12.0 31.0 A 15.8 11.9 0 0 0 43.6 31.0 L 43.6 26.2 Z',
+      class: 'brand-black-side',
     })
   );
+  boardGroup.appendChild(createSvgElement('ellipse', { cx: 27.8, cy: 26.2, rx: 15.8, ry: 11.9, class: 'brand-black-top' }));
+  boardGroup.appendChild(createSvgElement('ellipse', { cx: 27.8, cy: 26.2, rx: 12.0, ry: 8.9, fill: 'none', class: 'brand-black-ring-light' }));
+  boardGroup.appendChild(createSvgElement('ellipse', { cx: 27.8, cy: 26.2, rx: 11.0, ry: 8.1, fill: 'none', class: 'brand-black-ring-dark' }));
+  boardGroup.appendChild(createSvgElement('ellipse', { cx: 27.8, cy: 26.2, rx: 7.6, ry: 5.6, fill: 'none', class: 'brand-black-ring-light' }));
+  boardGroup.appendChild(createSvgElement('ellipse', { cx: 27.8, cy: 26.2, rx: 6.7, ry: 4.9, fill: 'none', class: 'brand-black-ring-dark' }));
+
+  // Ficha blanca delante (abajo-derecha, superpuesta con sombra de contacto sutil)
+  boardGroup.appendChild(createSvgElement('ellipse', { cx: 36.4, cy: 38.6, rx: 16.6, ry: 12.2, class: 'brand-shadow-white' }));
+  boardGroup.appendChild(
+    createSvgElement('path', {
+      d: 'M 20.0 32.4 L 20.0 37.2 A 15.8 11.9 0 0 0 51.6 37.2 L 51.6 32.4 Z',
+      class: 'brand-white-side',
+    })
+  );
+  boardGroup.appendChild(createSvgElement('ellipse', { cx: 35.8, cy: 32.4, rx: 15.8, ry: 11.9, class: 'brand-white-top' }));
+  boardGroup.appendChild(createSvgElement('ellipse', { cx: 35.8, cy: 32.4, rx: 11.8, ry: 8.8, fill: 'none', class: 'brand-white-ring-dark' }));
+  boardGroup.appendChild(createSvgElement('ellipse', { cx: 35.8, cy: 32.4, rx: 10.8, ry: 8.0, fill: 'none', class: 'brand-white-ring-light' }));
+  boardGroup.appendChild(createSvgElement('ellipse', { cx: 35.8, cy: 32.4, rx: 7.6, ry: 5.6, fill: 'none', class: 'brand-white-ring-dark' }));
+  boardGroup.appendChild(createSvgElement('ellipse', { cx: 35.8, cy: 32.4, rx: 6.7, ry: 4.9, fill: 'none', class: 'brand-white-ring-light' }));
+
+  svg.appendChild(boardGroup);
+
+  // Borde redondeado sutil para perfil nítido en modo claro y oscuro
+  svg.appendChild(
+    createSvgElement('rect', {
+      x: 0.75,
+      y: 0.75,
+      width: 62.5,
+      height: 62.5,
+      rx: 7.5,
+      ry: 7.5,
+      fill: 'none',
+      class: 'brand-border',
+    })
+  );
+
   return svg;
 }
 
