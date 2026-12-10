@@ -182,12 +182,12 @@ const LEVEL_OPTION_LABELS = Object.freeze({
 });
 
 const THEMES = Object.freeze([
-  { id: 'classic', shortLabel: 'Madera', fullLabel: 'Madera Clásica', themeColor: '#1a1a1a' },
-  { id: 'slate', shortLabel: 'Pizarra', fullLabel: 'Pizarra y Blanco', themeColor: '#1a1a1a' },
-  { id: 'blue', shortLabel: 'Azul', fullLabel: 'Azul Alto Contraste', themeColor: '#1a1a1a' },
-  { id: 'red', shortLabel: 'Rojo', fullLabel: 'Rojo Alto Contraste', themeColor: '#1a1a1a' },
-  { id: 'green', shortLabel: 'Verde', fullLabel: 'Verde Alto Contraste', themeColor: '#1a1a1a' },
-  { id: 'night', shortLabel: 'Noche', fullLabel: 'Noche Alto Contraste', themeColor: '#1a1a1a' },
+  { id: 'classic', shortLabel: 'Madera', fullLabel: 'Madera Clásica', themeColor: '#edebe9' },
+  { id: 'slate', shortLabel: 'Pizarra', fullLabel: 'Pizarra y Blanco', themeColor: '#edebe9' },
+  { id: 'blue', shortLabel: 'Azul', fullLabel: 'Azul Alto Contraste', themeColor: '#edebe9' },
+  { id: 'red', shortLabel: 'Rojo', fullLabel: 'Rojo Alto Contraste', themeColor: '#edebe9' },
+  { id: 'green', shortLabel: 'Verde', fullLabel: 'Verde Alto Contraste', themeColor: '#edebe9' },
+  { id: 'night', shortLabel: 'Noche', fullLabel: 'Noche Alto Contraste', themeColor: '#edebe9' },
 ]);
 
 const AI_MIN_THINK_MS = 450;
