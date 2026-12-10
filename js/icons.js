@@ -12,7 +12,7 @@ export function createSvgElement(tag, attrs = {}) {
   return el;
 }
 
-// Icono de marca 22x22 estilo Torneo 2.5D (tablero 2x2 + ficha negra detrás + ficha blanca delante)
+// Icono de marca 22x22 (tablero 2x2 tematizado dinámicamente + ficha negra detrás + ficha blanca delante)
 export function createBrandSvg() {
   const svg = createSvgElement('svg', {
     viewBox: '0 0 64 64',
@@ -23,14 +23,14 @@ export function createBrandSvg() {
   });
 
   const defs = createSvgElement('defs');
-  const clip = createSvgElement('clipPath', { id: 'brand-torneo-clip' });
+  const clip = createSvgElement('clipPath', { id: 'brand-board-clip' });
   clip.appendChild(createSvgElement('rect', { x: 0, y: 0, width: 64, height: 64, rx: 8, ry: 8 }));
   defs.appendChild(clip);
   svg.appendChild(defs);
 
-  const boardGroup = createSvgElement('g', { 'clip-path': 'url(#brand-torneo-clip)' });
+  const boardGroup = createSvgElement('g', { 'clip-path': 'url(#brand-board-clip)' });
 
-  // Tablero 2x2 en colores Torneo (#f0d9b5 / #b58863)
+  // Tablero 2x2 dinámico según [data-theme] vía CSS (--sq-light-fallback / --sq-dark-fallback)
   boardGroup.appendChild(createSvgElement('rect', { x: 0, y: 0, width: 32, height: 32, class: 'brand-sq-light' }));
   boardGroup.appendChild(createSvgElement('rect', { x: 32, y: 0, width: 32, height: 32, class: 'brand-sq-dark' }));
   boardGroup.appendChild(createSvgElement('rect', { x: 0, y: 32, width: 32, height: 32, class: 'brand-sq-dark' }));

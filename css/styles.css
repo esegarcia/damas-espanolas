@@ -450,11 +450,11 @@ body {
 }
 
 .brand-sq-light {
-  fill: #f0d9b5;
+  fill: var(--sq-light-fallback, #f0d9b5);
 }
 
 .brand-sq-dark {
-  fill: #b58863;
+  fill: var(--sq-dark-fallback, #b58863);
 }
 
 .brand-border {
