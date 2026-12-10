@@ -79,14 +79,18 @@ Inspirada en los juegos de mesa clásicos de PC, toda la estética —marco, vet
 ```text
 damas-espanolas/
 ├── index.html             # Estructura semántica, CSP estricta, defs SVG y modales
+├── favicon.ico            # Favicon multi-resolución (16×16 y 32×32)
 ├── manifest.webmanifest   # Manifiesto PWA instalable (modo standalone)
 ├── sw.js                  # Service Worker offline-first con precaché
 ├── css/
 │   └── styles.css         # 3 temas visuales integrales, texturas SVG y layout 100dvh
 ├── icons/
-│   ├── icon.svg           # Icono vectorial principal (any maskable)
-│   ├── icon-192.png       # Icono PWA 192×192
-│   └── icon-512.png       # Icono PWA 512×512
+│   ├── favicon-16x16.png  # Favicon PNG 16×16
+│   ├── favicon-32x32.png  # Favicon PNG 32×32
+│   ├── apple-touch-icon.png # Icono iOS 180×180
+│   ├── icon-192.png       # Icono PWA 192×192 (any)
+│   ├── icon-512.png       # Icono PWA 512×512 (any)
+│   └── icon-maskable.png  # Icono PWA 512×512 (maskable)
 └── js/
     ├── rules.js           # Motor de reglas tradicionales de las damas españolas y Zobrist
     ├── engine.js          # IA Negamax + Alfa-Beta + PVS + Quiescence + TT + Libro
