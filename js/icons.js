@@ -121,6 +121,20 @@ const ICON_PATHS = Object.freeze({
     { tag: 'line', attrs: { x1: 10.4, y1: 5.5, x2: 14.2, y2: 10.5, stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round' } },
     { tag: 'line', attrs: { x1: 14.2, y1: 5.5, x2: 10.4, y2: 10.5, stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round' } },
   ],
+  'mode-dark': [
+    { tag: 'path', attrs: { d: 'M11.6 9.8 A4.8 4.8 0 0 1 6.2 4.4 A4.9 4.9 0 1 0 11.6 9.8 Z', fill: 'currentColor' } },
+  ],
+  'mode-light': [
+    { tag: 'circle', attrs: { cx: 8, cy: 8, r: 3.1, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5 } },
+    { tag: 'line', attrs: { x1: 8, y1: 1.8, x2: 8, y2: 3.5, stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round' } },
+    { tag: 'line', attrs: { x1: 8, y1: 12.5, x2: 8, y2: 14.2, stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round' } },
+    { tag: 'line', attrs: { x1: 1.8, y1: 8, x2: 3.5, y2: 8, stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round' } },
+    { tag: 'line', attrs: { x1: 12.5, y1: 8, x2: 14.2, y2: 8, stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round' } },
+    { tag: 'line', attrs: { x1: 3.6, y1: 3.6, x2: 4.8, y2: 4.8, stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round' } },
+    { tag: 'line', attrs: { x1: 11.2, y1: 11.2, x2: 12.4, y2: 12.4, stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round' } },
+    { tag: 'line', attrs: { x1: 12.4, y1: 3.6, x2: 11.2, y2: 4.8, stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round' } },
+    { tag: 'line', attrs: { x1: 4.8, y1: 11.2, x2: 3.6, y2: 12.4, stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round' } },
+  ],
 });
 
 export function createIconSvg(name) {

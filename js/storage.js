@@ -27,8 +27,10 @@ const LEVEL_DEFAULT_ELO = Object.freeze({
   hard: 1650,
   expert: 2000,
 });
-export const VALID_THEMES = Object.freeze(['classic', 'slate', 'blue', 'red', 'green', 'night']);
+export const VALID_THEMES = Object.freeze(['classic', 'slate', 'blue', 'red', 'green', 'night', 'torneo']);
 const VALID_THEME_SET = new Set(VALID_THEMES);
+export const VALID_UI_MODES = Object.freeze(['light', 'dark']);
+const VALID_UI_MODE_SET = new Set(VALID_UI_MODES);
 
 export const DEFAULT_SETTINGS = Object.freeze({
   level: 'intermediate',
@@ -38,6 +40,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   showEvalBar: true,
   showMoveSheet: true,
   theme: 'classic',
+  uiMode: 'light',
   soundEnabled: true,
 });
 
@@ -98,6 +101,7 @@ export function loadSettings() {
     showEvalBar: typeof raw.showEvalBar === 'boolean' ? raw.showEvalBar : DEFAULT_SETTINGS.showEvalBar,
     showMoveSheet: typeof raw.showMoveSheet === 'boolean' ? raw.showMoveSheet : DEFAULT_SETTINGS.showMoveSheet,
     theme: VALID_THEME_SET.has(raw.theme) ? raw.theme : DEFAULT_SETTINGS.theme,
+    uiMode: VALID_UI_MODE_SET.has(raw.uiMode) ? raw.uiMode : DEFAULT_SETTINGS.uiMode,
     soundEnabled: typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : DEFAULT_SETTINGS.soundEnabled,
   };
 }
@@ -111,6 +115,7 @@ export function saveSettings(settings) {
     showEvalBar: Boolean(settings.showEvalBar),
     showMoveSheet: typeof settings.showMoveSheet === 'boolean' ? settings.showMoveSheet : DEFAULT_SETTINGS.showMoveSheet,
     theme: VALID_THEME_SET.has(settings.theme) ? settings.theme : DEFAULT_SETTINGS.theme,
+    uiMode: VALID_UI_MODE_SET.has(settings.uiMode) ? settings.uiMode : DEFAULT_SETTINGS.uiMode,
     soundEnabled: typeof settings.soundEnabled === 'boolean' ? settings.soundEnabled : DEFAULT_SETTINGS.soundEnabled,
   };
   return safeWriteJSON(KEYS.SETTINGS, clean);

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="classic">
+<html lang="es" data-theme="classic" data-ui-mode="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" id="meta-theme-color" content="#edebe9">
+  <meta name="theme-color" id="meta-theme-color" content="#dfdcd7">
   <meta name="description" content="Damas Españolas PWA offline-first con reglas tradicionales de las damas españolas, motor de IA, exportación .pdn y análisis post-partida.">
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self';">
@@ -25,7 +25,7 @@
     <!-- Modales y selector de tema (arriba-derecha en escritorio; Fila 2 inferior en móvil/vertical) -->
     <nav class="modal-nav" aria-label="Menú principal y tema visual">
       <div class="theme-picker" id="theme-picker">
-        <button type="button" id="btn-theme" class="btn btn-classic btn-theme" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Cambiar tema visual. Actual: Madera Clásica" title="Cambiar tema visual (Madera · Pizarra · Azul · Rojo · Verde · Noche)">
+        <button type="button" id="btn-theme" class="btn btn-classic btn-theme" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Cambiar tema visual. Actual: Madera Clásica" title="Cambiar tema visual (Madera · Pizarra · Azul · Rojo · Verde · Noche · Torneo)">
           <span class="icon-slot" data-icon="theme" aria-hidden="true"></span>
           <span class="theme-btn-text"><span class="label-desktop">Tema: </span><span id="theme-label">Madera</span></span>
         </button>
@@ -53,6 +53,10 @@
           <button type="button" class="theme-menu-item" role="menuitemradio" aria-checked="false" data-theme-id="night">
             <span class="theme-swatch theme-swatch-night" aria-hidden="true"></span>
             <span class="theme-menu-name">Noche</span>
+          </button>
+          <button type="button" class="theme-menu-item" role="menuitemradio" aria-checked="false" data-theme-id="torneo">
+            <span class="theme-swatch theme-swatch-torneo" aria-hidden="true"></span>
+            <span class="theme-menu-name">Torneo</span>
           </button>
         </div>
       </div>
@@ -288,6 +292,10 @@
       <button type="button" id="btn-sound" class="btn btn-classic btn-sound" aria-pressed="true" aria-label="Sonido activado" title="Sonido activado (pulsar para silenciar)">
         <span id="sound-icon" class="icon-slot" data-icon="sound-on" aria-hidden="true"></span>
         <span class="label-desktop">Sonido</span>
+      </button>
+      <button type="button" id="btn-ui-mode" class="btn btn-classic btn-ui-mode" aria-pressed="false" aria-label="Modo claro activo. Cambiar a modo oscuro" title="Cambiar a modo oscuro">
+        <span id="ui-mode-icon" class="icon-slot" data-icon="mode-dark" aria-hidden="true"></span>
+        <span id="ui-mode-label" class="label-desktop">Oscuro</span>
       </button>
       <button type="button" id="btn-analyze" class="btn btn-classic btn-highlight hidden" aria-label="Analizar partida">
         <span class="icon-slot" data-icon="analyze" aria-hidden="true"></span>

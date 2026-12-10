@@ -182,13 +182,19 @@ const LEVEL_OPTION_LABELS = Object.freeze({
 });
 
 const THEMES = Object.freeze([
-  { id: 'classic', shortLabel: 'Madera', fullLabel: 'Madera Clásica', themeColor: '#edebe9' },
-  { id: 'slate', shortLabel: 'Pizarra', fullLabel: 'Pizarra y Blanco', themeColor: '#edebe9' },
-  { id: 'blue', shortLabel: 'Azul', fullLabel: 'Azul Alto Contraste', themeColor: '#edebe9' },
-  { id: 'red', shortLabel: 'Rojo', fullLabel: 'Rojo Alto Contraste', themeColor: '#edebe9' },
-  { id: 'green', shortLabel: 'Verde', fullLabel: 'Verde Alto Contraste', themeColor: '#edebe9' },
-  { id: 'night', shortLabel: 'Noche', fullLabel: 'Noche Alto Contraste', themeColor: '#edebe9' },
+  { id: 'classic', shortLabel: 'Madera', fullLabel: 'Madera Clásica' },
+  { id: 'slate', shortLabel: 'Pizarra', fullLabel: 'Pizarra y Blanco' },
+  { id: 'blue', shortLabel: 'Azul', fullLabel: 'Azul Alto Contraste' },
+  { id: 'red', shortLabel: 'Rojo', fullLabel: 'Rojo Alto Contraste' },
+  { id: 'green', shortLabel: 'Verde', fullLabel: 'Verde Alto Contraste' },
+  { id: 'night', shortLabel: 'Noche', fullLabel: 'Noche Alto Contraste' },
+  { id: 'torneo', shortLabel: 'Torneo', fullLabel: 'Torneo' },
 ]);
+
+const UI_MODE_THEME_COLORS = Object.freeze({
+  light: '#dfdcd7',
+  dark: '#1a1a1a',
+});
 
 const AI_MIN_THINK_MS = 450;
 const MOVE_ANIM_DURATION_MS = 280;
@@ -241,6 +247,9 @@ const dom = {
   btnDownloadPdn: document.getElementById('btn-download-pdn'),
   btnSound: document.getElementById('btn-sound'),
   soundIcon: document.getElementById('sound-icon'),
+  btnUiMode: document.getElementById('btn-ui-mode'),
+  uiModeIcon: document.getElementById('ui-mode-icon'),
+  uiModeLabel: document.getElementById('ui-mode-label'),
   btnAnalyze: document.getElementById('btn-analyze'),
   practiceBanner: document.getElementById('practice-banner'),
   practiceTitle: document.getElementById('practice-title'),
@@ -759,7 +768,42 @@ function triggerAiMoveIfNeeded() {
   });
 }
 
-// --- Gestión de temas visuales (6 temas planos con menú desplegable compacto) ---
+// --- Gestión de temas visuales (7 temas de tablero) y modo Claro / Oscuro independiente ---
+function applyUiMode(mode, persist = false) {
+  const resolved = mode === 'dark' ? 'dark' : 'light';
+  const isDark = resolved === 'dark';
+  app.settings.uiMode = resolved;
+  document.documentElement.dataset.uiMode = resolved;
+
+  if (dom.metaThemeColor) {
+    dom.metaThemeColor.setAttribute('content', UI_MODE_THEME_COLORS[resolved]);
+  }
+  if (dom.btnUiMode) {
+    dom.btnUiMode.setAttribute('aria-pressed', String(isDark));
+    dom.btnUiMode.setAttribute(
+      'aria-label',
+      isDark
+        ? 'Modo oscuro activo. Cambiar a modo claro'
+        : 'Modo claro activo. Cambiar a modo oscuro'
+    );
+    dom.btnUiMode.setAttribute(
+      'title',
+      isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'
+    );
+  }
+  if (dom.uiModeLabel) {
+    dom.uiModeLabel.textContent = isDark ? 'Claro' : 'Oscuro';
+  }
+  if (dom.uiModeIcon) {
+    const iconName = isDark ? 'mode-light' : 'mode-dark';
+    dom.uiModeIcon.dataset.icon = iconName;
+    dom.uiModeIcon.replaceChildren(createIconSvg(iconName));
+  }
+  if (persist) {
+    saveSettings(app.settings);
+  }
+}
+
 function applyTheme(themeId, persist = false) {
   const meta = THEMES.find((t) => t.id === themeId) || THEMES[0];
   app.settings.theme = meta.id;
@@ -778,9 +822,6 @@ function applyTheme(themeId, persist = false) {
       item.classList.toggle('active', isActive);
       item.setAttribute('aria-checked', String(isActive));
     });
-  }
-  if (dom.metaThemeColor) {
-    dom.metaThemeColor.setAttribute('content', meta.themeColor);
   }
   if (persist) {
     saveSettings(app.settings);
@@ -2543,6 +2584,12 @@ function bindEvents() {
       }
     });
   }
+  if (dom.btnUiMode) {
+    dom.btnUiMode.addEventListener('click', () => {
+      const nextMode = app.settings.uiMode === 'dark' ? 'light' : 'dark';
+      applyUiMode(nextMode, true);
+    });
+  }
   dom.btnAnalyze.addEventListener('click', startPostGameAnalysis);
 
   // Análisis post-partida
@@ -2810,6 +2857,7 @@ function registerServiceWorker() {
 function bootstrap() {
   applyTheme(app.settings.theme, false);
   hydrateButtonIcons(document);
+  applyUiMode(app.settings.uiMode, false);
   syncSoundButton();
   syncLevelSelectLabels();
   initWorker();
