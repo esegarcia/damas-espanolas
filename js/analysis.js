@@ -179,9 +179,37 @@ export function computePerformanceElo({
   };
 }
 
+export const MAX_PDN_BYTES = 256 * 1024; // 256 KB máx. en UTF-8
+const MAX_PDN_FEN_LENGTH = 512;
+const MAX_PDN_MOVES = 1000;
+const CONTROL_CHAR_REGEX = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/;
+const FORBIDDEN_HEADER_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function getUtf8ByteLength(text) {
+  if (typeof TextEncoder === 'function') {
+    return new TextEncoder().encode(text).length;
+  }
+  return text.length * 3;
+}
+
+export function validatePdnPlainText(pdnText) {
+  if (typeof pdnText !== 'string') return false;
+  if (pdnText.length > MAX_PDN_BYTES) return false;
+  if (getUtf8ByteLength(pdnText) > MAX_PDN_BYTES) return false;
+  if (CONTROL_CHAR_REGEX.test(pdnText)) return false;
+  return true;
+}
+
 // Parsea una etiqueta FEN estándar PDN (ej. W:W1,2,K29:B21,K28) a un estado jugable
 export function parsePdnFen(fen) {
-  if (typeof fen !== 'string' || !fen.trim()) return createInitialState();
+  if (
+    typeof fen !== 'string' ||
+    !fen.trim() ||
+    fen.length > MAX_PDN_FEN_LENGTH ||
+    CONTROL_CHAR_REGEX.test(fen)
+  ) {
+    return createInitialState();
+  }
   const parts = fen.trim().split(':');
   const turn = parts[0].toUpperCase() === 'B' ? BLACK : WHITE;
   const whitePawns = [];
@@ -242,13 +270,18 @@ function moveMatchesToken(move, token) {
 
 // Reconstruye una partida completa a partir de una cadena PDN estándar (GameType 26)
 export function parsePdnGame(pdnText, disambig = null) {
-  const headers = {};
-  const text = typeof pdnText === 'string' ? pdnText : '';
+  if (!validatePdnPlainText(pdnText)) return null;
+
+  const headers = Object.create(null);
+  const text = pdnText;
 
   const tagRegex = /\[([A-Za-z0-9_]+)\s+"([^"]*)"\]/g;
   let match;
   while ((match = tagRegex.exec(text)) !== null) {
-    headers[match[1]] = match[2];
+    const key = match[1];
+    if (!FORBIDDEN_HEADER_KEYS.has(key)) {
+      headers[key] = match[2];
+    }
   }
 
   const initialState = headers.FEN ? parsePdnFen(headers.FEN) : createInitialState();
@@ -259,18 +292,22 @@ export function parsePdnGame(pdnText, disambig = null) {
 
   const rawTokens = body.trim().split(/\s+/).filter(Boolean);
   const moveTokens = [];
+  let truncated = false;
   for (const tok of rawTokens) {
     if (/^\d+\.+$/.test(tok)) continue;
     if (tok === '...' || tok === '1-0' || tok === '0-1' || tok === '1/2-1/2' || tok === '*') {
       continue;
     }
     if (/^\d{1,2}[-x]\d{1,2}(?:x\d{1,2})*$/i.test(tok)) {
+      if (moveTokens.length >= MAX_PDN_MOVES) {
+        truncated = true;
+        break;
+      }
       moveTokens.push(tok.toLowerCase());
     }
   }
 
   let current = initialState;
-  let truncated = false;
 
   for (let i = 0; i < moveTokens.length; i++) {
     const tok = moveTokens[i];

@@ -1,5 +1,6 @@
 // Service Worker offline-first para Damas Españolas PWA
-const CACHE_NAME = 'damas-espanolas-v21';
+const CACHE_PREFIX = 'damas-espanolas-';
+const CACHE_NAME = 'damas-espanolas-v22';
 
 const PRECACHE_ASSETS = [
   './',
@@ -55,7 +56,9 @@ self.addEventListener('activate', (event) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+          keys
+            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+            .map((key) => caches.delete(key))
         )
       )
       .then(() => self.clients.claim())
@@ -68,19 +71,22 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (!url.href.startsWith(self.registration.scope)) return;
 
   event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request)
-        .then((response) => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => caches.match('./index.html'));
-    })
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request)
+          .then((response) => {
+            if (response && response.status === 200 && response.type === 'basic') {
+              const copy = response.clone();
+              cache.put(request, copy);
+            }
+            return response;
+          })
+          .catch(() => cache.match('./index.html'));
+      })
+    )
   );
 });

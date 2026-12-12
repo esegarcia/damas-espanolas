@@ -2,11 +2,13 @@
 
 import { WHITE, BLACK } from './rules.js';
 
+export const STORAGE_PREFIX = 'damas_espanolas_';
+
 const KEYS = Object.freeze({
-  SETTINGS: 'damas_espanolas_v1_settings',
-  STATS: 'damas_espanolas_v1_stats',
-  GAME: 'damas_espanolas_v1_game',
-  HISTORY: 'damas_espanolas_v1_history',
+  SETTINGS: `${STORAGE_PREFIX}v1_settings`,
+  STATS: `${STORAGE_PREFIX}v1_stats`,
+  GAME: `${STORAGE_PREFIX}v1_game`,
+  HISTORY: `${STORAGE_PREFIX}v1_history`,
 });
 
 export const MAX_HISTORY_GAMES = 50;
